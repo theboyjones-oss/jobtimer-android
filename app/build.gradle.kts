@@ -1,0 +1,46 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "org.jobtimer.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "org.jobtimer.app"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("jobtimer-release.jks")
+            // Password lives only in the KEYSTORE_PASSWORD repository secret
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+            keyAlias = "jobtimer"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Align Kotlin stdlib versions pulled in by AndroidX (avoids duplicate-class errors)
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
+    implementation("androidx.activity:activity:1.9.3")
+    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.webkit:webkit:1.12.1")
+}

@@ -1,0 +1,25 @@
+<!-- Teal stopwatch with a progress arc, Nordic Frost palette. Safe zone: centre 66dp of 108dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- crown -->
+    <path android:fillColor="#3FA7A0"
+        android:pathData="M48,27h12a2,2 0 0,1 2,2v2a2,2 0 0,1 -2,2h-12a2,2 0 0,1 -2,-2v-2a2,2 0 0,1 2,-2z" />
+    <path android:fillColor="#3FA7A0" android:pathData="M51.5,33h5v5h-5z" />
+    <!-- side button -->
+    <path android:fillColor="#3FA7A0"
+        android:pathData="M71.2,37.4l3.5,-3.5a1.8,1.8 0 0,1 2.5,0l1.4,1.4a1.8,1.8 0 0,1 0,2.5l-3.5,3.5z" />
+    <!-- dial ring (track) -->
+    <path android:fillColor="#00000000" android:strokeColor="#4F6873" android:strokeWidth="5"
+        android:pathData="M54,38a19,19 0 1,1 0,38a19,19 0 1,1 0,-38z" />
+    <!-- progress arc (~75%) -->
+    <path android:fillColor="#00000000" android:strokeColor="#3FA7A0" android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M54,38a19,19 0 1,1 -19,19" />
+    <!-- hand -->
+    <path android:fillColor="#00000000" android:strokeColor="#E8F1F2" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:pathData="M54,57L54,46.5" />
+    <path android:fillColor="#00000000" android:strokeColor="#E8F1F2" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:pathData="M54,57L61,61" />
+    <path android:fillColor="#E8F1F2" android:pathData="M54,54.5a2.5,2.5 0 1,1 0,5a2.5,2.5 0 1,1 0,-5z" />
+</vector>
