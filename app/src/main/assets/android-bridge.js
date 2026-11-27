@@ -34,8 +34,27 @@
       if (b.disabled) return;
       authErr('');
       googleBtnBusy(true);
-      BR.googleSignIn();
+      googleClientId().then(function (cid) {
+        if (!cid) { googleBtnBusy(false); authErr('Google sign-in isn\'t set up for this project yet.'); return; }
+        BR.googleSignIn(cid);
+      });
     }, true);
+  }
+  // Ask Firebase which Google OAuth client this project uses (the same one its web popup would use)
+  var cachedCid = null;
+  function googleClientId() {
+    if (cachedCid) return Promise.resolve(cachedCid);
+    try {
+      var key = firebase.app().options.apiKey;
+      return fetch('https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=' + encodeURIComponent(key), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerId: 'google.com', continueUri: location.origin + '/' })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        var cid = j && j.authUri ? new URL(j.authUri).searchParams.get('client_id') : null;
+        if (cid) cachedCid = cid;
+        return cid;
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
   }
   window.__jtGoogleResult = function (token, err) {
     if (!token) { googleBtnBusy(false); authErr(err); return; }

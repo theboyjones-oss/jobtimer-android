@@ -75,9 +75,6 @@ import java.util.Set;
 public class MainActivity extends ComponentActivity {
 
     private static final String START_URL = "https://jobtimer.org/";
-    // "Web client" OAuth ID of Firebase project jobtimer-acc90 (same one the website's Google sign-in uses)
-    private static final String GOOGLE_WEB_CLIENT_ID =
-            "589579120958-t9asghi1pl3dd691e2bp188a928agrv9.apps.googleusercontent.com";
     private boolean googleBusy = false;
 
     private WebView webView;
@@ -354,9 +351,11 @@ public class MainActivity extends ComponentActivity {
             return appVersion();
         }
 
+        // clientId = the Firebase project's "Web client" OAuth ID, looked up by the page at sign-in time,
+        // so the app follows whichever Firebase project jobtimer.org is configured with.
         @JavascriptInterface
-        public void googleSignIn() {
-            runOnUiThread(MainActivity.this::startGoogleSignIn);
+        public void googleSignIn(String clientId) {
+            runOnUiThread(() -> startGoogleSignIn(clientId));
         }
     }
 
@@ -364,10 +363,14 @@ public class MainActivity extends ComponentActivity {
        Google blocks its sign-in page inside WebViews, so the app shows Android's own Google
        account picker and passes the resulting ID token to the page, which signs in to Firebase
        with signInWithCredential — the same Firebase account as Google sign-in on the website. */
-    private void startGoogleSignIn() {
+    private void startGoogleSignIn(String clientId) {
         if (googleBusy) return;
+        if (clientId == null || !clientId.endsWith(".apps.googleusercontent.com")) {
+            googleResult("", "Google sign-in isn't set up for this project yet.");
+            return;
+        }
         googleBusy = true;
-        GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build();
+        GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(clientId).build();
         GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
         CredentialManager cm = CredentialManager.create(this);
         cm.getCredentialAsync(this, request, new CancellationSignal(), ContextCompat.getMainExecutor(this),

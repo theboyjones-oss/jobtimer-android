@@ -28,11 +28,11 @@ Releases are signed with `app/jobtimer-release.jks` (alias `jobtimer`). Its pass
 
 Package name: `org.jobtimer.app`
 
-## Google sign-in setup (Firebase project `jobtimer-acc90`)
-Google only allows native sign-in for apps registered with the signing key's fingerprint. In Firebase console → Project settings → **Add app → Android**:
+## Google sign-in setup
+At sign-in time the app looks up the Google client ID from whichever Firebase project jobtimer.org is configured with, so switching projects doesn't need a rebuild. Google only allows native sign-in for registered apps, so in that Firebase project go to Project settings → **Add app → Android**:
 - Package name: `org.jobtimer.app`
 - SHA-1: `2A:E1:9B:31:46:EF:8F:39:DF:1D:02:53:F0:14:60:67:82:13:26:76`
-- (optional) also add SHA-256: `1F:47:99:EB:51:DA:1C:CC:0E:88:BE:FD:E9:E3:DD:DC:AB:40:FC:6D:46:8D:94:5A:E7:6B:69:0E:C1:F0:5D:3E`
+- (optional) SHA-256: `1F:47:99:EB:51:DA:1C:CC:0E:88:BE:FD:E9:E3:DD:DC:AB:40:FC:6D:46:8D:94:5A:E7:6B:69:0E:C1:F0:5D:3E`
 
-You don't need the `google-services.json` file. The app uses the project's Web client ID directly.
-**Play Store:** once Play App Signing is on, also add the SHA-1 of Google's *app signing key* (Play Console → Test and release → App integrity), or Google sign-in will fail in the Play-installed version.
+You don't need the `google-services.json` file.
+**Play Store:** once Play App Signing is on, also add the SHA-1 of Google's *app signing key* (Play Console → Test and release → App integrity).
