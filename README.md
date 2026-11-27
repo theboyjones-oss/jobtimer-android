@@ -19,10 +19,20 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 - **Print weekly report:** opens Android printing, where you can print or *Save as PDF*.
 - **Status/navigation bars** follow the active theme colour.
 - **Back button:** closes the top popup first (scanner, guide, summaries, confirm dialogs). With nothing open, it sends the app to the background, and timers keep running.
-- **Hidden in the app:** the *Install app* button and *Continue with Google*. Google blocks its sign-in inside apps, so username/password sign-in is used.
+- **Google sign-in:** uses Android's own Google account picker (Google blocks its web sign-in inside apps), then signs in to the same Firebase account as on the website.
+- **Hidden in the app:** the *Install app* button.
 - Links to other sites (e.g. Buy Me a Coffee) open in your normal browser.
 
 ## Signing
 Releases are signed with `app/jobtimer-release.jks` (alias `jobtimer`). Its password exists only in the `KEYSTORE_PASSWORD` secret. Keep a copy of that password somewhere safe: the same key lets new builds install over old ones, and it is your **upload key** for Google Play (enrol in Play App Signing when you create the listing).
 
 Package name: `org.jobtimer.app`
+
+## Google sign-in setup (Firebase project `jobtimer-acc90`)
+Google only allows native sign-in for apps registered with the signing key's fingerprint. In Firebase console → Project settings → **Add app → Android**:
+- Package name: `org.jobtimer.app`
+- SHA-1: `2A:E1:9B:31:46:EF:8F:39:DF:1D:02:53:F0:14:60:67:82:13:26:76`
+- (optional) also add SHA-256: `1F:47:99:EB:51:DA:1C:CC:0E:88:BE:FD:E9:E3:DD:DC:AB:40:FC:6D:46:8D:94:5A:E7:6B:69:0E:C1:F0:5D:3E`
+
+You don't need the `google-services.json` file. The app uses the project's Web client ID directly.
+**Play Store:** once Play App Signing is on, also add the SHA-1 of Google's *app signing key* (Play Console → Test and release → App integrity), or Google sign-in will fail in the Play-installed version.

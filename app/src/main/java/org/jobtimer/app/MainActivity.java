@@ -9,6 +9,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -30,6 +31,15 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -38,6 +48,9 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewClientCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
 
@@ -62,6 +75,10 @@ import java.util.Set;
 public class MainActivity extends ComponentActivity {
 
     private static final String START_URL = "https://jobtimer.org/";
+    // "Web client" OAuth ID of Firebase project jobtimer-acc90 (same one the website's Google sign-in uses)
+    private static final String GOOGLE_WEB_CLIENT_ID =
+            "589579120958-t9asghi1pl3dd691e2bp188a928agrv9.apps.googleusercontent.com";
+    private boolean googleBusy = false;
 
     private WebView webView;
     private FrameLayout root;
@@ -336,6 +353,59 @@ public class MainActivity extends ComponentActivity {
         public String getAppVersion() {
             return appVersion();
         }
+
+        @JavascriptInterface
+        public void googleSignIn() {
+            runOnUiThread(MainActivity.this::startGoogleSignIn);
+        }
+    }
+
+    /* ---------------- Google sign-in ----------------
+       Google blocks its sign-in page inside WebViews, so the app shows Android's own Google
+       account picker and passes the resulting ID token to the page, which signs in to Firebase
+       with signInWithCredential — the same Firebase account as Google sign-in on the website. */
+    private void startGoogleSignIn() {
+        if (googleBusy) return;
+        googleBusy = true;
+        GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build();
+        GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
+        CredentialManager cm = CredentialManager.create(this);
+        cm.getCredentialAsync(this, request, new CancellationSignal(), ContextCompat.getMainExecutor(this),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        googleBusy = false;
+                        Credential c = response.getCredential();
+                        if (c instanceof CustomCredential
+                                && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                            try {
+                                GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(c.getData());
+                                googleResult(g.getIdToken(), "");
+                                return;
+                            } catch (Exception ignored) { }
+                        }
+                        googleResult("", "Google sign-in failed. Please try again.");
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        googleBusy = false;
+                        if (e instanceof GetCredentialCancellationException) {
+                            googleResult("", "");
+                        } else if (e instanceof NoCredentialException) {
+                            googleResult("", "No Google account available. Add one in your phone's settings, then try again.");
+                        } else {
+                            googleResult("", "Google sign-in isn't available right now (" + e.getClass().getSimpleName() + ").");
+                        }
+                    }
+                });
+    }
+
+    private void googleResult(String token, String error) {
+        if (webView == null) return;
+        String js = "window.__jtGoogleResult && window.__jtGoogleResult("
+                + JSONObject.quote(token == null ? "" : token) + "," + JSONObject.quote(error == null ? "" : error) + ")";
+        webView.evaluateJavascript(js, null);
     }
 
     private void setBarsNow(String hex, boolean light) {

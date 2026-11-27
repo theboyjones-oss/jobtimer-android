@@ -3,7 +3,8 @@
    - window.print() (weekly report) -> Android print / Save as PDF
    - Status & navigation bar colours follow the active theme
    - Hardware Back closes the top-most popup first
-   - Hides browser-only bits (Install button, Google sign-in: Google blocks it inside apps) */
+   - Google sign-in via Android's own account picker (Google blocks its web popup inside apps)
+   - Hides the browser-only Install button */
 (function () {
   'use strict';
   if (window.__jtBridgeLoaded) return;
@@ -16,10 +17,44 @@
     if (document.getElementById('jt-android-css')) return;
     var st = document.createElement('style');
     st.id = 'jt-android-css';
-    st.textContent = '#installAppBtn,#googleSignInBtn{display:none!important}';
+    st.textContent = '#installAppBtn{display:none!important}';
     (document.head || document.documentElement).appendChild(st);
   }
   if (document.head) addCss(); else document.addEventListener('DOMContentLoaded', addCss);
+
+  /* ---------- 1b. Google sign-in -> native account picker -> Firebase ---------- */
+  function authErr(msg) { var el = document.getElementById('authError'); if (el) el.textContent = msg || ''; }
+  function googleBtnBusy(b) { var el = document.getElementById('googleSignInBtn'); if (el) el.disabled = !!b; }
+  if (BR.googleSignIn) {
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#googleSignInBtn') : null;
+      if (!b) return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // stop the page's signInWithPopup, which can't work in an app
+      if (b.disabled) return;
+      authErr('');
+      googleBtnBusy(true);
+      BR.googleSignIn();
+    }, true);
+  }
+  window.__jtGoogleResult = function (token, err) {
+    if (!token) { googleBtnBusy(false); authErr(err); return; }
+    try {
+      var cred = firebase.auth.GoogleAuthProvider.credential(token);
+      firebase.auth().signInWithCredential(cred).then(function () {
+        var o = document.getElementById('authOverlay');
+        if (o) o.style.display = 'none';
+      }).catch(function (e) {
+        var code = (e && e.code) || '';
+        authErr(code === 'auth/network-request-failed' ? 'No connection. Check your signal and try again.'
+          : code === 'auth/account-exists-with-different-credential' ? 'This email already has an account using a different sign-in method.'
+          : 'Google sign-in failed (' + (code || 'error') + ').');
+      }).finally(function () { googleBtnBusy(false); });
+    } catch (e) {
+      googleBtnBusy(false);
+      authErr('Cloud sync is unavailable right now.');
+    }
+  };
 
   /* ---------- 2. Blob downloads -> Android Save dialog ---------- */
   var blobs = new Map();
