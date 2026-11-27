@@ -395,11 +395,20 @@ public class MainActivity extends ComponentActivity {
                         googleBusy = false;
                         if (e instanceof GetCredentialCancellationException) {
                             googleResult("", "");
-                        } else if (e instanceof NoCredentialException) {
-                            googleResult("", "No Google account available. Add one in your phone's settings, then try again.");
-                        } else {
-                            googleResult("", "Google sign-in isn't available right now (" + e.getClass().getSimpleName() + ").");
+                            return;
                         }
+                        String detail = (e.getType() == null ? "" : e.getType()) + " "
+                                + (e.getErrorMessage() == null ? "" : e.getErrorMessage());
+                        String low = detail.toLowerCase(Locale.ROOT);
+                        String msg;
+                        if (low.contains("28444") || low.contains("developer console") || low.contains("10:")
+                                || e instanceof NoCredentialException) {
+                            msg = "Google rejected the app: the Android app (package org.jobtimer.app + SHA-1) "
+                                    + "isn't registered in the Firebase project yet.";
+                        } else {
+                            msg = "Google sign-in failed.";
+                        }
+                        googleResult("", msg + " [" + detail.trim() + "]");
                     }
                 });
     }

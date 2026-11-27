@@ -67,7 +67,7 @@
         var code = (e && e.code) || '';
         authErr(code === 'auth/network-request-failed' ? 'No connection. Check your signal and try again.'
           : code === 'auth/account-exists-with-different-credential' ? 'This email already has an account using a different sign-in method.'
-          : 'Google sign-in failed (' + (code || 'error') + ').');
+          : 'Google sign-in failed (' + (code || 'error') + '): ' + ((e && e.message) || ''));
       }).finally(function () { googleBtnBusy(false); });
     } catch (e) {
       googleBtnBusy(false);
