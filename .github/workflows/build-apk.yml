@@ -3,6 +3,9 @@ name: Build APK
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'website/**'
+      - '.github/workflows/website-config.yml'
   workflow_dispatch:
 
 permissions:
