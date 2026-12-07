@@ -76,6 +76,8 @@ public class MainActivity extends ComponentActivity {
 
     private static final String START_URL = "https://jobtimer.org/";
     private boolean googleBusy = false;
+    private boolean pageReady = false;   // JobTimer page finished loading
+    private boolean pendingAdd = false;  // "+ Add" tapped on the widget / pop-up
 
     private WebView webView;
     private FrameLayout root;
@@ -123,6 +125,39 @@ public class MainActivity extends ComponentActivity {
         } else {
             webView.loadUrl(START_URL);
         }
+        handleWidgetIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleWidgetIntent(intent);
+    }
+
+    /* ---------------- Home-screen widget ---------------- */
+
+    private void handleWidgetIntent(Intent intent) {
+        if (intent != null && EstimatorStore.ACTION_ADD_JOB.equals(intent.getAction())) {
+            pendingAdd = true;
+            intent.setAction(Intent.ACTION_MAIN); // don't re-add on rotation / recreate
+        }
+        applyWidgetChanges();
+    }
+
+    /** Copies job details typed in the widget pop-up into the page's estimator, and runs "Add to total" if asked. */
+    private void applyWidgetChanges() {
+        if (!pageReady || webView == null) return;
+        EstimatorStore s = EstimatorStore.load(this);
+        boolean add = pendingAdd;
+        if (!s.pendingApply && !add) return;
+        pendingAdd = false;
+        webView.evaluateJavascript("window.__jtApplyEstimator ? window.__jtApplyEstimator("
+                + JSONObject.quote(s.toJson()) + "," + add + ") : 'missing'", value -> {
+            if (value != null && value.contains("missing") && add) {
+                Toast.makeText(this, "Couldn't add the job: JobTimer isn't loaded yet", Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     /* ---------------- WebView ---------------- */
@@ -171,6 +206,7 @@ public class MainActivity extends ComponentActivity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
+                pageReady = false;
                 if (!docStartScript && isInAppHost(Uri.parse(url))) view.evaluateJavascript(bridgeJs, null);
             }
 
@@ -179,6 +215,10 @@ public class MainActivity extends ComponentActivity {
                 super.onPageFinished(view, url);
                 if (!docStartScript && isInAppHost(Uri.parse(url))) view.evaluateJavascript(bridgeJs, null);
                 CookieManager.getInstance().flush();
+                if (isInAppHost(Uri.parse(url))) {
+                    pageReady = true;
+                    applyWidgetChanges();
+                }
             }
         });
 
@@ -353,6 +393,22 @@ public class MainActivity extends ComponentActivity {
 
         // clientId = the Firebase project's "Web client" OAuth ID, looked up by the page at sign-in time,
         // so the app follows whichever Firebase project jobtimer.org is configured with.
+        /** Page -> widget: the estimator section changed. fromApply = the change came from the widget pop-up. */
+        @JavascriptInterface
+        public void updateEstimator(String json, boolean fromApply) {
+            EstimatorStore cur = EstimatorStore.load(MainActivity.this);
+            if (cur.pendingApply && !fromApply) return; // widget edits not copied into the page yet
+            EstimatorStore s = EstimatorStore.fromJson(json);
+            s.pendingApply = false;
+            s.save(MainActivity.this);
+            EstimatorStore.updateWidgets(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void toast(String msg) {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show());
+        }
+
         @JavascriptInterface
         public void googleSignIn(String clientId) {
             runOnUiThread(() -> startGoogleSignIn(clientId));
@@ -456,6 +512,12 @@ public class MainActivity extends ComponentActivity {
     }
 
     /* ---------------- Lifecycle ---------------- */
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyWidgetChanges(); // pick up anything saved from the widget pop-up while we were in the background
+    }
 
     @Override
     protected void onPause() {

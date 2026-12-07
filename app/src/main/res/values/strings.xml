@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">JobTimer</string>
+    <string name="widget_name">Job estimator</string>
+    <string name="widget_description">Current job and estimate. Tap to edit, + Add to add it to today.</string>
+    <string name="widget_tap_to_set">Tap to set job details</string>
+    <string name="widget_add">+ Add</string>
+    <string name="qe_heading">JOB DETAILS &amp; ESTIMATOR</string>
+    <string name="qe_job_title">JOB TITLE</string>
+    <string name="qe_job_number">JOB NUMBER</string>
+    <string name="qe_op_number">OP NUMBER</string>
+    <string name="qe_hours">HOURS PER PART</string>
+    <string name="qe_parts"># OF PARTS</string>
+    <string name="qe_total">Total time</string>
+    <string name="qe_cancel">Cancel</string>
+    <string name="qe_save">Save</string>
+    <string name="qe_add">+ Add to total</string>
+    <string name="qe_saved">Job details saved</string>
+    <string name="qe_need_values">Enter hours per part and number of parts first</string>
 </resources>

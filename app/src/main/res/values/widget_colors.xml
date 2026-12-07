@@ -1,0 +1,10 @@
+<resources>
+    <color name="widget_bg">#FAF9F7</color>
+    <color name="widget_field">#FFFFFF</color>
+    <color name="widget_total_bg">#ECEAE7</color>
+    <color name="widget_border">#B9B6B1</color>
+    <color name="widget_ink">#1C1A17</color>
+    <color name="widget_muted">#6B6862</color>
+    <color name="widget_btn">#1C1A17</color>
+    <color name="widget_btn_text">#FFFFFF</color>
+</resources>

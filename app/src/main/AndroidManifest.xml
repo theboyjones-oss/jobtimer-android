@@ -28,5 +28,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Quick-entry pop-up opened from the home-screen widget -->
+        <activity
+            android:name=".QuickEntryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="org.jobtimer.app.quickentry"
+            android:launchMode="singleInstance"
+            android:theme="@style/QuickEntryTheme"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- Home-screen widget: Job details & estimator -->
+        <receiver
+            android:name=".EstimatorWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/jobtimer_widget_info" />
+        </receiver>
     </application>
 </manifest>

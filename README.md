@@ -21,6 +21,7 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 - **Back button:** closes the top popup first (scanner, guide, summaries, confirm dialogs). With nothing open, it sends the app to the background, and timers keep running.
 - **Google sign-in:** uses Android's own Google account picker (Google blocks its web sign-in inside apps), then signs in to the same Firebase account as on the website.
 - **Hidden in the app:** the *Install app* button.
+- **Home-screen widget (Job estimator):** a slim full-width bar (4×1, resizable) showing the current job, its estimate and a **+ Add** button. Tap the job details to open a small pop-up for typing job title/number/op, hours per part and parts; *Save* keeps them, *+ Add to total* opens JobTimer and adds the job to today. Changes made in the app show on the widget straight away.
 - Links to other sites (e.g. Buy Me a Coffee) open in your normal browser.
 
 ## Signing

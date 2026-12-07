@@ -4,6 +4,7 @@
    - Status & navigation bar colours follow the active theme
    - Hardware Back closes the top-most popup first
    - Google sign-in via Android's own account picker (Google blocks its web popup inside apps)
+   - Home-screen widget: keeps the Job details & estimator section in sync both ways
    - Hides the browser-only Install button */
 (function () {
   'use strict';
@@ -73,6 +74,66 @@
       googleBtnBusy(false);
       authErr('Cloud sync is unavailable right now.');
     }
+  };
+
+  /* ---------- 1c. Home-screen widget <-> Job details & estimator ---------- */
+  var EST_IDS = ['jobTitle', 'jobNumber', 'opNumber', 'estHours', 'estParts'];
+  function val(id) { var el = document.getElementById(id); return el ? String(el.value || '') : ''; }
+  function estState() {
+    var r = document.getElementById('estResult');
+    return { title: val('jobTitle').trim(), number: val('jobNumber').trim(), op: val('opNumber').trim(),
+             hours: val('estHours').trim(), parts: val('estParts').trim(),
+             total: r ? r.textContent.trim() : '' };
+  }
+  var lastEst = '', estTimer = null;
+  function pushEst(fromApply) {
+    if (!BR.updateEstimator || !document.getElementById('estHours')) return;
+    var j = JSON.stringify(estState());
+    if (!fromApply && j === lastEst) return;
+    lastEst = j;
+    try { BR.updateEstimator(j, !!fromApply); } catch (e) {}
+  }
+  function pushEstSoon() { clearTimeout(estTimer); estTimer = setTimeout(function () { pushEst(false); }, 250); }
+  function startEstWatch() {
+    document.addEventListener('input', function (e) { if (e.target && EST_IDS.indexOf(e.target.id) >= 0) pushEstSoon(); }, true);
+    document.addEventListener('change', function () { pushEstSoon(); }, true); // presets, repeat etc.
+    var r = document.getElementById('estResult');
+    if (r) new MutationObserver(pushEstSoon).observe(r, { childList: true, characterData: true, subtree: true });
+    setInterval(function () { pushEst(false); }, 4000); // catches programmatic changes (presets, Repeat, Add)
+    setTimeout(function () { pushEst(false); }, 600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startEstWatch);
+  else startEstWatch();
+
+  function setField(id, v) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.value = v == null ? '' : String(v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // Called by the app with values typed in the widget pop-up; add=true also presses "Add to total"
+  window.__jtApplyEstimator = function (json, add) {
+    var d = {};
+    try { d = JSON.parse(json) || {}; } catch (e) {}
+    setField('jobTitle', d.title); setField('jobNumber', d.number); setField('opNumber', d.op);
+    setField('estHours', d.hours); setField('estParts', d.parts);
+    pushEst(true);
+    if (add) {
+      setTimeout(function () {
+        var btn = document.getElementById('addTotalBtn');
+        var r = document.getElementById('estResult');
+        var total = r ? r.textContent.trim() : '';
+        if (!btn || !total || /^0:00/.test(total)) {
+          try { BR.toast('Enter hours per part and number of parts first'); } catch (e) {}
+          return;
+        }
+        btn.click();
+        try { BR.toast('Added ' + total.replace(/\s*hrs?$/i, '') + ' hrs to today'); } catch (e) {}
+        setTimeout(function () { pushEst(true); }, 400);
+      }, 200);
+    }
+    return 'ok';
   };
 
   /* ---------- 2. Blob downloads -> Android Save dialog ---------- */
