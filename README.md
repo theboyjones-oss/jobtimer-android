@@ -13,7 +13,7 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 3. For every new release, bump `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`. Android and Play need a higher `versionCode` to treat a build as an update.
 
 ## What the app adds on top of the website
-- **Works offline:** the app saves the JobTimer page plus the libraries it uses (Firebase, ZXing scanner, Google Fonts) every time it loads online. With no signal it opens from that saved copy. Your data stays in the app's own local storage, and Firebase sync carries on when you're back online.
+- **Opens instantly, works offline:** the app keeps a saved copy of the JobTimer page and the libraries it uses (Firebase, ZXing scanner, Google Fonts). It always opens from that copy straight away, and downloads the latest site in the background for next time, so a slow web host can't hold it up. Site updates therefore show from the *next* launch after they're published. With no signal it works from the saved copy, and Firebase sync carries on when you're back online.
 - **Barcode scanner:** asks for camera permission the first time you scan, then hands the camera to the in-page ZXing scanner.
 - **CSV / TXT export:** opens Android's *Save as* dialog (save to Downloads, Drive and so on).
 - **Print weekly report:** opens Android printing, where you can print or *Save as PDF*.

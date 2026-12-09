@@ -566,52 +566,26 @@ public class MainActivity extends ComponentActivity {
             File body = new File(dir, key + ".bin");
             File meta = new File(dir, key + ".json");
 
-            if (isOnline(act)) {
-                HttpURLConnection c = null;
-                try {
-                    c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setConnectTimeout(mainPage ? 7000 : 10000);
-                    c.setReadTimeout(15000);
-                    c.setUseCaches(false);
-                    c.setInstanceFollowRedirects(true);
-                    Map<String, String> rh = req.getRequestHeaders();
-                    if (rh != null) for (Map.Entry<String, String> e : rh.entrySet()) {
-                        String k = e.getKey();
-                        if (k == null) continue;
-                        String kl = k.toLowerCase(Locale.ROOT);
-                        if (kl.startsWith("if-") || kl.equals("accept-encoding") || kl.equals("range")) continue;
-                        c.setRequestProperty(k, e.getValue());
-                    }
-                    int code = c.getResponseCode();
-                    if (code == 200) {
-                        byte[] data;
-                        try (InputStream in = c.getInputStream()) { data = readAll(in); }
-                        JSONObject m = new JSONObject();
-                        m.put("type", c.getContentType() == null ? "" : c.getContentType());
-                        JSONObject hs = new JSONObject();
-                        for (String h : HEADERS_TO_KEEP) {
-                            String v = c.getHeaderField(h);
-                            if (v != null) hs.put(h, v);
-                        }
-                        m.put("headers", hs);
-                        writeFile(body, data);
-                        writeFile(meta, m.toString().getBytes(StandardCharsets.UTF_8));
-                        return build(m, data, mainPage);
-                    }
-                    // Anything unusual: let the WebView handle it normally
-                    if (!fileOk(body)) return null;
-                } catch (Exception ignored) {
-                    // fall through to the saved copy
-                } finally {
-                    if (c != null) c.disconnect();
-                }
-            }
+            Map<String, String> headers = req.getRequestHeaders() == null
+                    ? new HashMap<>() : new HashMap<>(req.getRequestHeaders());
+            boolean online = isOnline(act);
 
+            // 1. Saved copy available: show it instantly and refresh it in the background for next time,
+            //    so a slow or stalled web host never holds the app up.
             if (fileOk(body) && meta.exists()) {
                 try {
                     JSONObject m = new JSONObject(new String(readFile(meta), StandardCharsets.UTF_8));
-                    return build(m, readFile(body), mainPage);
-                } catch (Exception ignored) { }
+                    WebResourceResponse r = build(m, readFile(body), mainPage);
+                    boolean stale = mainPage || System.currentTimeMillis() - body.lastModified() > 24L * 3600 * 1000;
+                    if (online && stale) refreshInBackground(url, headers, body, meta, key);
+                    return r;
+                } catch (Exception ignored) { /* damaged copy: fetch below */ }
+            }
+
+            // 2. Nothing saved yet (first launch): wait for the network, generously.
+            if (online) {
+                Fetched f = fetchAndStore(url, headers, body, meta, 15000, mainPage ? 60000 : 30000);
+                if (f != null) return build(f.meta, f.data, mainPage);
             }
             if (mainPage) {
                 try (InputStream in = act.getAssets().open("offline.html")) {
@@ -620,6 +594,62 @@ public class MainActivity extends ComponentActivity {
                 } catch (Exception ignored) { }
             }
             return null;
+        }
+
+        private static final class Fetched {
+            final JSONObject meta; final byte[] data;
+            Fetched(JSONObject meta, byte[] data) { this.meta = meta; this.data = data; }
+        }
+
+        private static final Set<String> IN_FLIGHT = java.util.Collections.synchronizedSet(new HashSet<>());
+
+        private static void refreshInBackground(String url, Map<String, String> headers, File body, File meta, String key) {
+            if (!IN_FLIGHT.add(key)) return;
+            new Thread(() -> {
+                try { fetchAndStore(url, headers, body, meta, 15000, 60000); }
+                finally { IN_FLIGHT.remove(key); }
+            }, "jt-refresh").start();
+        }
+
+        /** Downloads url; on HTTP 200 saves it (atomically) and returns it, otherwise null. */
+        private static Fetched fetchAndStore(String url, Map<String, String> headers, File body, File meta,
+                                             int connectMs, int readMs) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(connectMs);
+                c.setReadTimeout(readMs);
+                c.setUseCaches(false);
+                c.setInstanceFollowRedirects(true);
+                for (Map.Entry<String, String> e : headers.entrySet()) {
+                    String k = e.getKey();
+                    if (k == null) continue;
+                    String kl = k.toLowerCase(Locale.ROOT);
+                    if (kl.startsWith("if-") || kl.equals("accept-encoding") || kl.equals("range")) continue;
+                    c.setRequestProperty(k, e.getValue());
+                }
+                if (c.getResponseCode() != 200) return null;
+                byte[] data;
+                try (InputStream in = c.getInputStream()) { data = readAll(in); }
+                if (data.length == 0) return null;
+                JSONObject m = new JSONObject();
+                m.put("type", c.getContentType() == null ? "" : c.getContentType());
+                JSONObject hs = new JSONObject();
+                for (String h : HEADERS_TO_KEEP) {
+                    String v = c.getHeaderField(h);
+                    if (v != null) hs.put(h, v);
+                }
+                m.put("headers", hs);
+                synchronized (OfflineCache.class) {
+                    writeFile(body, data);
+                    writeFile(meta, m.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                return new Fetched(m, data);
+            } catch (Exception e) {
+                return null;
+            } finally {
+                if (c != null) c.disconnect();
+            }
         }
 
         private static WebResourceResponse build(JSONObject m, byte[] data, boolean mainPage) {
