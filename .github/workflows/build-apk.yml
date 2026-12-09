@@ -3,9 +3,6 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    paths-ignore:
-      - 'website/**'
-      - '.github/workflows/website-config.yml'
   workflow_dispatch:
 
 permissions:
@@ -39,6 +36,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk JobTimer.apk
           cp app/build/outputs/bundle/release/app-release.aab JobTimer.aab
+          cp app/src/main/assets/www/index.html index.html
       - name: Read app version
         id: ver
         run: echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
@@ -48,6 +46,7 @@ jobs:
           path: |
             JobTimer.apk
             JobTimer.aab
+            index.html
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -57,3 +56,4 @@ jobs:
           files: |
             JobTimer.apk
             JobTimer.aab
+            index.html

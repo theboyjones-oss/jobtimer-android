@@ -1,11 +1,20 @@
 # JobTimer — Android app
 
-Native Android app (WebView) for [jobtimer.org](https://jobtimer.org). It loads the live site, so every update you publish to jobtimer.org reaches the app automatically. There's no need to rebuild the APK for web changes.
+Standalone Android app for JobTimer. The whole app is packaged inside the APK: it doesn't depend on jobtimer.org being up, and it works fully offline from the first launch. Only cloud sync and Google sign-in use the internet.
 
 **Latest APK (installs over the previous version):**
 https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/JobTimer.apk
 
 **Play Store bundle:** https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/JobTimer.aab
+
+**Matching website file:** https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/index.html — upload it to jobtimer.org to keep the website identical to the app.
+
+## Where JobTimer's code lives
+`app/src/main/assets/www/index.html` is **the** JobTimer file: the source for both the app and the website.
+- To change JobTimer: edit that file, bump `versionCode` in `app/build.gradle.kts`, push. GitHub builds the new APK, and every release also carries the same `index.html` for the website.
+- `assets/www/lib/`: Firebase 10.12.2 (app/auth/firestore compat) and ZXing 0.23.0, bundled from npm.
+- `assets/www/fonts/`: Sora, Inter, JetBrains Mono, Lora, Oswald and IBM Plex Sans (Fontsource, latin + latin-ext), replacing Google Fonts.
+- Inside the app the page is still presented as `https://jobtimer.org/`, and the CDN addresses in the HTML are answered from these bundled copies (`BundledSite.java`). That keeps on-phone data, sign-in and the Firebase setup unchanged, and means the HTML needs no app-specific edits.
 
 ## Build (GitHub Actions)
 1. Repository secret **KEYSTORE_PASSWORD** (Settings → Secrets and variables → Actions) must hold the signing-key password.
@@ -13,7 +22,7 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 3. For every new release, bump `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`. Android and Play need a higher `versionCode` to treat a build as an update.
 
 ## What the app adds on top of the website
-- **Opens instantly, works offline:** the app keeps a saved copy of the JobTimer page and the libraries it uses (Firebase, ZXing scanner, Google Fonts). It always opens from that copy straight away, and downloads the latest site in the background for next time, so a slow web host can't hold it up. Site updates therefore show from the *next* launch after they're published. With no signal it works from the saved copy, and Firebase sync carries on when you're back online.
+- **Works offline:** everything is inside the app, so it opens instantly with or without signal. Firebase sync catches up when you're back online.
 - **Barcode scanner:** asks for camera permission the first time you scan, then hands the camera to the in-page ZXing scanner.
 - **CSV / TXT export:** opens Android's *Save as* dialog (save to Downloads, Drive and so on).
 - **Print weekly report:** opens Android printing, where you can print or *Save as PDF*.

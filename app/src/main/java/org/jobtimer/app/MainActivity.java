@@ -5,8 +5,6 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -45,6 +43,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.ServiceWorkerClientCompat;
+import androidx.webkit.ServiceWorkerControllerCompat;
 import androidx.webkit.WebViewClientCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -57,17 +57,11 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -179,6 +173,21 @@ public class MainActivity extends ComponentActivity {
 
         webView.addJavascriptInterface(new AppBridge(), "JobTimerAndroid");
 
+        // The website registers a service worker; inside the app the bundled copy is used instead
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
+                && WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)) {
+            try {
+                ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat() {
+                    @Override
+                    public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                        return BundledSite.intercept(MainActivity.this, request);
+                    }
+                });
+            } catch (Exception ignored) { }
+        }
+        // Saved copies from versions before 2.0 (which downloaded the site) are no longer needed
+        new Thread(() -> deleteTree(new File(getFilesDir(), "offline")), "jt-cleanup").start();
+
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             Set<String> origins = new HashSet<>();
             origins.add("https://jobtimer.org");
@@ -192,7 +201,7 @@ public class MainActivity extends ComponentActivity {
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return OfflineCache.intercept(MainActivity.this, request);
+                return BundledSite.intercept(MainActivity.this, request);
             }
 
             @Override
@@ -487,6 +496,13 @@ public class MainActivity extends ComponentActivity {
         ctl.setAppearanceLightNavigationBars(light);
     }
 
+    private static void deleteTree(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        f.delete();
+    }
+
     private String appVersion() {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -536,181 +552,5 @@ public class MainActivity extends ComponentActivity {
         if (pendingCameraRequest != null) { pendingCameraRequest.deny(); pendingCameraRequest = null; }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
-    }
-
-    /* ---------------- Offline cache ----------------
-       Network-first for the JobTimer page itself and the libraries it loads from CDNs
-       (Firebase, ZXing scanner, Google Fonts). Every successful download is saved on the
-       phone; when there's no connection the saved copy is used, so the app opens and
-       works offline. Site updates still arrive automatically whenever you're online. */
-    static final class OfflineCache {
-        private static final String[] HEADERS_TO_KEEP = {
-                "Access-Control-Allow-Origin", "Content-Security-Policy", "Timing-Allow-Origin"};
-
-        static WebResourceResponse intercept(MainActivity act, WebResourceRequest req) {
-            if (!"GET".equalsIgnoreCase(req.getMethod())) return null;
-            Uri uri = req.getUrl();
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-            String path = uri.getPath() == null ? "" : uri.getPath();
-            boolean mainPage = req.isForMainFrame() && (host.equals("jobtimer.org") || host.equals("www.jobtimer.org"));
-            boolean lib = (host.equals("www.gstatic.com") && path.startsWith("/firebasejs/"))
-                    || host.equals("cdn.jsdelivr.net")
-                    || host.equals("fonts.googleapis.com")
-                    || host.equals("fonts.gstatic.com");
-            if (!mainPage && !lib) return null;
-
-            String url = uri.toString();
-            File dir = new File(act.getFilesDir(), "offline");
-            if (!dir.exists()) dir.mkdirs();
-            String key = sha1(mainPage ? uri.buildUpon().clearQuery().fragment(null).build().toString() : url);
-            File body = new File(dir, key + ".bin");
-            File meta = new File(dir, key + ".json");
-
-            Map<String, String> headers = req.getRequestHeaders() == null
-                    ? new HashMap<>() : new HashMap<>(req.getRequestHeaders());
-            boolean online = isOnline(act);
-
-            // 1. Saved copy available: show it instantly and refresh it in the background for next time,
-            //    so a slow or stalled web host never holds the app up.
-            if (fileOk(body) && meta.exists()) {
-                try {
-                    JSONObject m = new JSONObject(new String(readFile(meta), StandardCharsets.UTF_8));
-                    WebResourceResponse r = build(m, readFile(body), mainPage);
-                    boolean stale = mainPage || System.currentTimeMillis() - body.lastModified() > 24L * 3600 * 1000;
-                    if (online && stale) refreshInBackground(url, headers, body, meta, key);
-                    return r;
-                } catch (Exception ignored) { /* damaged copy: fetch below */ }
-            }
-
-            // 2. Nothing saved yet (first launch): wait for the network, generously.
-            if (online) {
-                Fetched f = fetchAndStore(url, headers, body, meta, 15000, mainPage ? 60000 : 30000);
-                if (f != null) return build(f.meta, f.data, mainPage);
-            }
-            if (mainPage) {
-                try (InputStream in = act.getAssets().open("offline.html")) {
-                    return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
-                            noCache(new HashMap<>()), new ByteArrayInputStream(readAll(in)));
-                } catch (Exception ignored) { }
-            }
-            return null;
-        }
-
-        private static final class Fetched {
-            final JSONObject meta; final byte[] data;
-            Fetched(JSONObject meta, byte[] data) { this.meta = meta; this.data = data; }
-        }
-
-        private static final Set<String> IN_FLIGHT = java.util.Collections.synchronizedSet(new HashSet<>());
-
-        private static void refreshInBackground(String url, Map<String, String> headers, File body, File meta, String key) {
-            if (!IN_FLIGHT.add(key)) return;
-            new Thread(() -> {
-                try { fetchAndStore(url, headers, body, meta, 15000, 60000); }
-                finally { IN_FLIGHT.remove(key); }
-            }, "jt-refresh").start();
-        }
-
-        /** Downloads url; on HTTP 200 saves it (atomically) and returns it, otherwise null. */
-        private static Fetched fetchAndStore(String url, Map<String, String> headers, File body, File meta,
-                                             int connectMs, int readMs) {
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(url).openConnection();
-                c.setConnectTimeout(connectMs);
-                c.setReadTimeout(readMs);
-                c.setUseCaches(false);
-                c.setInstanceFollowRedirects(true);
-                for (Map.Entry<String, String> e : headers.entrySet()) {
-                    String k = e.getKey();
-                    if (k == null) continue;
-                    String kl = k.toLowerCase(Locale.ROOT);
-                    if (kl.startsWith("if-") || kl.equals("accept-encoding") || kl.equals("range")) continue;
-                    c.setRequestProperty(k, e.getValue());
-                }
-                if (c.getResponseCode() != 200) return null;
-                byte[] data;
-                try (InputStream in = c.getInputStream()) { data = readAll(in); }
-                if (data.length == 0) return null;
-                JSONObject m = new JSONObject();
-                m.put("type", c.getContentType() == null ? "" : c.getContentType());
-                JSONObject hs = new JSONObject();
-                for (String h : HEADERS_TO_KEEP) {
-                    String v = c.getHeaderField(h);
-                    if (v != null) hs.put(h, v);
-                }
-                m.put("headers", hs);
-                synchronized (OfflineCache.class) {
-                    writeFile(body, data);
-                    writeFile(meta, m.toString().getBytes(StandardCharsets.UTF_8));
-                }
-                return new Fetched(m, data);
-            } catch (Exception e) {
-                return null;
-            } finally {
-                if (c != null) c.disconnect();
-            }
-        }
-
-        private static WebResourceResponse build(JSONObject m, byte[] data, boolean mainPage) {
-            String ct = m.optString("type", "");
-            String mime = ct, enc = null;
-            int semi = ct.indexOf(';');
-            if (semi >= 0) {
-                mime = ct.substring(0, semi).trim();
-                String rest = ct.substring(semi + 1).toLowerCase(Locale.ROOT);
-                int cs = rest.indexOf("charset=");
-                if (cs >= 0) enc = rest.substring(cs + 8).replace("\"", "").trim();
-            }
-            if (mime.isEmpty()) mime = mainPage ? "text/html" : "application/octet-stream";
-            if (enc == null && (mime.startsWith("text/") || mime.contains("javascript"))) enc = "UTF-8";
-            Map<String, String> headers = new HashMap<>();
-            JSONObject hs = m.optJSONObject("headers");
-            if (hs != null) {
-                Iterator<String> it = hs.keys();
-                while (it.hasNext()) { String k = it.next(); headers.put(k, hs.optString(k)); }
-            }
-            if (mainPage) noCache(headers);
-            return new WebResourceResponse(mime, enc, 200, "OK", headers, new ByteArrayInputStream(data));
-        }
-
-        private static Map<String, String> noCache(Map<String, String> h) {
-            h.put("Cache-Control", "no-cache");
-            return h;
-        }
-
-        private static boolean isOnline(MainActivity act) {
-            try {
-                ConnectivityManager cm = (ConnectivityManager) act.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
-                if (cm == null) return true;
-                NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
-                return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-            } catch (Exception e) {
-                return true;
-            }
-        }
-
-        private static boolean fileOk(File f) { return f.exists() && f.length() > 0; }
-
-        private static void writeFile(File f, byte[] data) throws java.io.IOException {
-            File tmp = new File(f.getPath() + ".tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(data); }
-            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f); }
-        }
-
-        private static byte[] readFile(File f) throws java.io.IOException {
-            try (InputStream in = new FileInputStream(f)) { return readAll(in); }
-        }
-
-        private static String sha1(String s) {
-            try {
-                MessageDigest md = MessageDigest.getInstance("SHA-1");
-                StringBuilder sb = new StringBuilder();
-                for (byte b : md.digest(s.getBytes(StandardCharsets.UTF_8))) sb.append(String.format("%02x", b));
-                return sb.toString();
-            } catch (Exception e) {
-                return Integer.toHexString(s.hashCode());
-            }
-        }
     }
 }
