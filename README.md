@@ -21,6 +21,12 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 2. Every push to `main` builds a signed `JobTimer.apk` and `JobTimer.aab` and publishes them as the latest release. You can also run **Build APK** by hand from the Actions tab.
 3. For every new release, bump `versionCode` (and `versionName` if you like) in `app/build.gradle.kts`. Android and Play need a higher `versionCode` to treat a build as an update.
 
+## Midnight theme (app only)
+`assets/www/app/midnight.css` + `midnight.js` are layered onto the page by the app (`BundledSite.HEAD_INJECT/BODY_INJECT`), so the website's `index.html` stays unchanged. Midnight is the app's default theme and appears as **Midnight** in App Theme (Analytics tab); the other six themes are untouched.
+- **Tab bar:** Timer (Live Tracking dial + Machine Setup Timer), Estimator (Daily Target card, Job details & estimator, Shift/Week done, Running total, NPT, Calculator), Presets, Analytics (Weekly hours, History & exports, settings).
+- **Live Tracking dial** drives the existing Part Stopwatch (Start/Pause/Reset, parts timed, hourly output); *Next Part* adds a part, *Log Rejects* jumps to the rejects box, *Est. Finish* = now + the estimator's total.
+- **Presets** lists saved presets: tap to load, ✎ to edit, ✕ twice to delete.
+
 ## What the app adds on top of the website
 - **Works offline:** everything is inside the app, so it opens instantly with or without signal. Firebase sync catches up when you're back online.
 - **Barcode scanner:** asks for camera permission the first time you scan, then hands the camera to the in-page ZXing scanner.

@@ -43,7 +43,7 @@ final class BundledSite {
 
         if (isSiteHost(host)) {
             if (path.isEmpty() || path.equals("/") || path.equals("/index.html")) {
-                return asset(ctx, "www/index.html", "text/html", true);
+                return page(ctx);
             }
             if (path.startsWith("/__app/") && !path.contains("..")) {
                 WebResourceResponse r = asset(ctx, "www/" + path.substring("/__app/".length()), mimeFor(path), false);
@@ -63,6 +63,35 @@ final class BundledSite {
             return asset(ctx, "www/fonts/fonts.css", "text/css", false);
         }
         return null; // anything else (Firebase sync, Google sign-in, links) goes to the network as normal
+    }
+
+    /*
+     * App-only additions (Midnight theme, tab bar, Live Tracking dial, Presets screen) are layered on
+     * top of the shared index.html when it is served, so the file stays identical to the website's.
+     */
+    static final String HEAD_INJECT =
+            "<script>(function(){try{var K='jobtimer_ui_style_v1',F='jt_midnight_default_v1';"
+            + "if(!localStorage.getItem(F)){localStorage.setItem(K,'midnight');localStorage.setItem(F,'1');}"
+            + "if(localStorage.getItem(K)==='midnight')document.documentElement.classList.add('jt-mn');"
+            + "var t=localStorage.getItem('jt_tab_v1')||'estimator';document.documentElement.setAttribute('data-jt-tab',t);"
+            + "}catch(e){}})();</script>\n"
+            + "<link rel=\"stylesheet\" href=\"/__app/app/midnight.css\">\n";
+    static final String BODY_INJECT = "<script src=\"/__app/app/midnight.js\"></script>\n";
+
+    private static WebResourceResponse page(Context ctx) {
+        try (InputStream in = ctx.getAssets().open("www/index.html")) {
+            String html = new String(MainActivity.readAll(in), java.nio.charset.StandardCharsets.UTF_8);
+            int h = html.indexOf("</head>");
+            if (h >= 0) html = html.substring(0, h) + HEAD_INJECT + html.substring(h);
+            int b = html.lastIndexOf("</body>");
+            html = b >= 0 ? html.substring(0, b) + BODY_INJECT + html.substring(b) : html + BODY_INJECT;
+            Map<String, String> hd = new HashMap<>();
+            hd.put("Cache-Control", "no-cache");
+            return new WebResourceResponse("text/html", "UTF-8", 200, "OK", hd,
+                    new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            return asset(ctx, "www/index.html", "text/html", true);
+        }
     }
 
     private static WebResourceResponse asset(Context ctx, String name, String mime, boolean html) {
