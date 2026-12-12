@@ -61,6 +61,24 @@
     if (on) { refreshAll(); window.scrollTo(0, 0); }
   });
 
+  /* ---------------- 1b. Midnight dark / light (the sun-moon button) ----------------
+     Midnight has its own setting, dark by default; the page's own light/dark setting is
+     left alone for the other themes. */
+  var MODE_KEY = 'jt_midnight_mode_v1';
+  var themeBtn = $('themeToggle');
+  function setMidnightMode(mode) {
+    H.classList.toggle('jt-mn-light', mode === 'light');
+    store(MODE_KEY, mode);
+    if (themeBtn && isOn()) themeBtn.setAttribute('aria-checked', mode === 'light' ? 'false' : 'true');
+  }
+  if (themeBtn) themeBtn.addEventListener('click', function (e) {
+    if (!isOn()) return;               // other themes: page's normal light/dark toggle
+    e.preventDefault(); e.stopImmediatePropagation();
+    setMidnightMode(H.classList.contains('jt-mn-light') ? 'dark' : 'light');
+    vibrate();
+  }, true);
+  setMidnightMode(store(MODE_KEY) === 'light' ? 'light' : 'dark');
+
   /* ---------------- 2. Which tab each part of the page belongs to ---------------- */
   function tag(node, tabs) { if (node) node.setAttribute('data-jt-in', tabs); }
   var wrap = document.querySelector('.wrap');
@@ -94,7 +112,7 @@
         '<div class="jt-daily-today"><div class="jt-daily-k">Today</div><div class="jt-daily-v" id="jtDayTotal">0:00</div></div>' +
         '<div class="jt-gauge"><svg viewBox="0 0 132 72">' +
           '<defs><linearGradient id="jtGaugeGrad" x1="0" x2="1"><stop offset="0" stop-color="#3a7bf0"/><stop offset="1" stop-color="#5fe0d6"/></linearGradient></defs>' +
-          '<path d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="rgba(140,180,215,0.18)" stroke-width="9" stroke-linecap="round"/>' +
+          '<path class="jt-gauge-track" d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="rgba(140,180,215,0.18)" stroke-width="9" stroke-linecap="round"/>' +
           '<path id="jtGaugeArc" d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="url(#jtGaugeGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999" style="filter:drop-shadow(0 0 5px rgba(92,208,255,.55))"/>' +
           '<circle id="jtGaugeDot" cx="12" cy="66" r="4" fill="#5fe0d6"/>' +
         '</svg><div class="jt-gauge-pct" id="jtDayPct">0%</div></div>' +
@@ -129,7 +147,7 @@
     var r1 = big ? 132 : 135, r2 = 141;
     ticks += '<line x1="' + (150 + r1 * Math.sin(ang)).toFixed(1) + '" y1="' + (150 - r1 * Math.cos(ang)).toFixed(1) +
       '" x2="' + (150 + r2 * Math.sin(ang)).toFixed(1) + '" y2="' + (150 - r2 * Math.cos(ang)).toFixed(1) +
-      '" stroke="' + (big ? 'rgba(170,215,245,0.65)' : 'rgba(140,180,215,0.28)') + '" stroke-width="' + (big ? 2 : 1.2) + '" stroke-linecap="round"/>';
+      '" class="' + (big ? 'jt-tick-big' : 'jt-tick') + '" stroke="' + (big ? 'rgba(170,215,245,0.65)' : 'rgba(140,180,215,0.28)') + '" stroke-width="' + (big ? 2 : 1.2) + '" stroke-linecap="round"/>';
   }
   var live = el(
     '<div id="jtLive" data-jt-in="timer">' +
@@ -140,11 +158,11 @@
               '<linearGradient id="jtRingGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe0d6"/><stop offset=".5" stop-color="#3fb2f2"/><stop offset="1" stop-color="#3a7bf0"/></linearGradient>' +
               '<radialGradient id="jtDiscGrad" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#1c3550"/><stop offset="1" stop-color="#0b1726"/></radialGradient>' +
             '</defs>' +
-            '<circle cx="150" cy="150" r="146" fill="none" stroke="rgba(92,208,255,0.10)" stroke-width="10" style="filter:blur(6px)"/>' +
+            '<circle class="jt-ring-glow" cx="150" cy="150" r="146" fill="none" stroke="rgba(92,208,255,0.10)" stroke-width="10" style="filter:blur(6px)"/>' +
             ticks +
-            '<circle cx="150" cy="150" r="118" fill="none" stroke="rgba(90,150,200,0.20)" stroke-width="9"/>' +
+            '<circle class="jt-ring-track" cx="150" cy="150" r="118" fill="none" stroke="rgba(90,150,200,0.20)" stroke-width="9"/>' +
             '<circle id="jtRingArc" cx="150" cy="150" r="118" fill="none" stroke="url(#jtRingGrad)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 150 150)" stroke-dasharray="0 ' + C.toFixed(1) + '" style="filter:drop-shadow(0 0 8px rgba(92,208,255,.7))"/>' +
-            '<circle cx="150" cy="150" r="106" fill="url(#jtDiscGrad)" stroke="rgba(120,175,220,0.18)" stroke-width="1"/>' +
+            '<circle class="jt-ring-disc" cx="150" cy="150" r="106" fill="url(#jtDiscGrad)" stroke="rgba(120,175,220,0.18)" stroke-width="1"/>' +
             '<circle id="jtRingTip" cx="150" cy="32" r="6" fill="#bff3ff" style="filter:drop-shadow(0 0 6px #5cd0ff)"/>' +
           '</svg>' +
           '<div class="jt-dial-inner">' +

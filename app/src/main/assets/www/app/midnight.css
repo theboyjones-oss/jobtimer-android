@@ -255,3 +255,121 @@ html.jt-mn[data-jt-tab="presets"] #jtPresets { display: block; }
 /* Closed sections: no empty space under the heading */
 html.jt-mn .section.collapsible.collapsed { padding-top: 14px !important; padding-bottom: 14px !important; }
 html.jt-mn .section.collapsible.collapsed > .section-head { margin-bottom: 0 !important; }
+
+/* =====================================================================
+   Midnight — LIGHT mode (sun/moon button). Dark stays the default.
+   ===================================================================== */
+/* Sun/moon icon shows the current Midnight mode */
+html.jt-mn .icon-btn-theme .icon-sun { display: none !important; }
+html.jt-mn .icon-btn-theme .icon-moon { display: block !important; }
+html.jt-mn.jt-mn-light .icon-btn-theme .icon-sun { display: block !important; }
+html.jt-mn.jt-mn-light .icon-btn-theme .icon-moon { display: none !important; }
+html.jt-mn .icon-btn-theme svg { stroke: var(--jt-cyan) !important; }
+
+html.jt-mn.jt-mn-light body, html.jt-mn.jt-mn-light body.dark {
+  --bg: #eef3f8;
+  --panel: rgba(255, 255, 255, 0.80);
+  --panel-raised: #ffffff;
+  --panel-sunken: #e8eff6;
+  --line: rgba(30, 80, 130, 0.14);
+  --line-strong: rgba(30, 80, 130, 0.26);
+  --ink: #0f1e2c;
+  --ink-soft: #33475b;
+  --muted: #5e7387;
+  --amber: #2f86e8;
+  --amber-deep: #2268c4;
+  --teal: #0b8fc9;
+  --teal-glow: #0b8fc9;
+  --amber-light: #0b8fd0;
+  --ink-rgb: 15, 30, 44;
+  --shadow: 0 10px 28px -14px rgba(20, 60, 100, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-sm: 0 2px 8px rgba(20, 60, 100, 0.12);
+  --jt-cyan: #0b8fd0;
+  --jt-glow: none;
+  color-scheme: light;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(80, 160, 230, 0.20), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(95, 224, 214, 0.14), transparent 60%),
+    linear-gradient(180deg, #f3f7fb 0%, #e5edf5 100%) !important;
+  background-attachment: fixed !important;
+  background-color: #eef3f8 !important;
+  color: var(--ink);
+}
+html.jt-mn.jt-mn-light .topbar { background: rgba(248, 251, 254, 0.82) !important; }
+html.jt-mn.jt-mn-light .icon-btn { background: rgba(255, 255, 255, 0.85) !important; color: #1477c9 !important; }
+html.jt-mn.jt-mn-light #aboutLogoBtn { background: linear-gradient(160deg, #3a8cf0, #1aa3d6) !important; color: #ffffff !important; border-color: transparent !important; }
+
+html.jt-mn.jt-mn-light .section, html.jt-mn.jt-mn-light #jtDaily, html.jt-mn.jt-mn-light .jt-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 252, 0.82)) !important;
+  border-color: rgba(30, 80, 130, 0.13) !important;
+}
+html.jt-mn.jt-mn-light .section-icon { background: rgba(11, 143, 208, 0.10) !important; }
+html.jt-mn.jt-mn-light .sync-banner {
+  background: linear-gradient(135deg, #2f7fe0, #1aa3d6) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 10px 26px -12px rgba(30, 120, 210, 0.55) !important;
+  color: #ffffff !important;
+}
+
+html.jt-mn.jt-mn-light .field input, html.jt-mn.jt-mn-light .field select, html.jt-mn.jt-mn-light select,
+html.jt-mn.jt-mn-light input[type="text"], html.jt-mn.jt-mn-light input[type="number"], html.jt-mn.jt-mn-light input[type="date"],
+html.jt-mn.jt-mn-light input[type="week"], html.jt-mn.jt-mn-light input[type="password"], html.jt-mn.jt-mn-light input[type="email"],
+html.jt-mn.jt-mn-light textarea {
+  background: #ffffff !important;
+  border-color: rgba(30, 80, 130, 0.18) !important;
+  box-shadow: inset 0 1px 2px rgba(20, 60, 100, 0.06) !important;
+}
+html.jt-mn.jt-mn-light input:focus, html.jt-mn.jt-mn-light select:focus, html.jt-mn.jt-mn-light textarea:focus {
+  border-color: rgba(11, 143, 208, 0.7) !important; box-shadow: 0 0 0 3px rgba(11, 143, 208, 0.14) !important;
+}
+html.jt-mn.jt-mn-light input::placeholder { color: #8b9cad !important; }
+html.jt-mn.jt-mn-light select option { background: #ffffff; color: #0f1e2c; }
+
+html.jt-mn.jt-mn-light .estimate-result {
+  background: linear-gradient(135deg, rgba(11, 143, 208, 0.09), rgba(95, 224, 214, 0.12)) !important;
+  border-color: rgba(11, 143, 208, 0.38) !important;
+  box-shadow: none !important;
+}
+html.jt-mn.jt-mn-light #estResult { color: #0a7fc0 !important; text-shadow: none; }
+html.jt-mn.jt-mn-light .reject-box { background: rgba(30, 80, 130, 0.035) !important; }
+
+html.jt-mn.jt-mn-light .btn-outline, html.jt-mn.jt-mn-light .btn-ghost, html.jt-mn.jt-mn-light .week-complete-btn {
+  background: rgba(47, 134, 232, 0.06) !important; border-color: rgba(47, 134, 232, 0.45) !important; color: #1d6fc4 !important;
+}
+html.jt-mn.jt-mn-light .btn-danger { background: rgba(220, 60, 60, 0.06) !important; border-color: rgba(220, 60, 60, 0.45) !important; color: #c53b3b !important; }
+html.jt-mn.jt-mn-light #win_estimator button:not(.add-total-btn):not(.btn-primary):not([class*="scan"]) {
+  background: #ffffff !important; border-color: rgba(30, 80, 130, 0.16) !important; color: #0f1e2c !important;
+}
+html.jt-mn.jt-mn-light #win_estimator button[id^="scan"] { background: rgba(11, 143, 208, 0.08) !important; color: #0b8fd0 !important; }
+html.jt-mn.jt-mn-light .theoretical-output-box, html.jt-mn.jt-mn-light .part-timer-display { background: #ffffff !important; }
+html.jt-mn.jt-mn-light .scanner-box, html.jt-mn.jt-mn-light .userguide-box { background: #ffffff !important; color: #0f1e2c !important; }
+html.jt-mn.jt-mn-light .toast-container > * { background: #ffffff !important; color: #0f1e2c !important; }
+
+/* Tab bar & headings */
+html.jt-mn.jt-mn-light #jtTabBar { background: rgba(255, 255, 255, 0.90); box-shadow: 0 12px 30px -12px rgba(20, 60, 100, 0.35); }
+html.jt-mn.jt-mn-light #jtTabBar button { color: #6b7f92; }
+html.jt-mn.jt-mn-light #jtTabBar button.on { color: #0b8fd0; background: rgba(11, 143, 208, 0.10); text-shadow: none; }
+html.jt-mn.jt-mn-light #jtTabBar button.on svg { filter: none; }
+
+/* Daily Target */
+html.jt-mn.jt-mn-light .jt-daily-today .jt-daily-v { color: #0b8fd0; text-shadow: none; }
+html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
+
+/* Live Tracking dial */
+html.jt-mn.jt-mn-light .jt-ring-glow { stroke: rgba(11, 143, 208, 0.12); }
+html.jt-mn.jt-mn-light .jt-tick-big { stroke: rgba(40, 90, 140, 0.55); }
+html.jt-mn.jt-mn-light .jt-tick { stroke: rgba(40, 90, 140, 0.22); }
+html.jt-mn.jt-mn-light .jt-ring-track { stroke: rgba(30, 80, 130, 0.12); }
+html.jt-mn.jt-mn-light .jt-ring-disc { fill: #f7fafd; stroke: rgba(30, 80, 130, 0.12); }
+html.jt-mn.jt-mn-light #jtRingTip { fill: #0b8fd0; }
+html.jt-mn.jt-mn-light .jt-dial-clock { color: #0b8fd0; text-shadow: 0 0 16px rgba(11, 143, 208, 0.22); }
+html.jt-mn.jt-mn-light .jt-dial-icon { color: #33475b; }
+html.jt-mn.jt-mn-light .jt-pill:not(.primary) { background: rgba(47, 134, 232, 0.07); border-color: rgba(47, 134, 232, 0.45); color: #1d6fc4; }
+html.jt-mn.jt-mn-light .jt-stat { background: #ffffff; }
+html.jt-mn.jt-mn-light .jt-act { background: rgba(47, 134, 232, 0.06); border-color: rgba(47, 134, 232, 0.45); color: #1d6fc4; }
+html.jt-mn.jt-mn-light .jt-act.warn { background: rgba(220, 60, 60, 0.06); border-color: rgba(220, 60, 60, 0.45); color: #c53b3b; }
+
+/* Presets */
+html.jt-mn.jt-mn-light .jt-icon-btn { background: #ffffff; color: #33475b; }
+html.jt-mn.jt-mn-light .jt-icon-btn.danger.armed { background: rgba(220, 60, 60, 0.12); border-color: rgba(220, 60, 60, 0.6); color: #c53b3b; }
+html.jt-mn.jt-mn-light #jtToast { background: #ffffff; color: #0f1e2c; border-color: rgba(11, 143, 208, 0.35); }
