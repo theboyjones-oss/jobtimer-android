@@ -23,7 +23,7 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 
 ## Midnight theme (app only)
 `assets/www/app/midnight.css` + `midnight.js` are layered onto the page by the app (`BundledSite.HEAD_INJECT/BODY_INJECT`), so the website's `index.html` stays unchanged. Midnight is the app's default theme and appears as **Midnight** in App Theme (Analytics tab); the other six themes are untouched.
-- **Tab bar:** Timer (Live Tracking dial + Machine Setup Timer), Estimator (Daily Target card, Job details & estimator, Shift/Week done, Running total, NPT, Calculator), Presets, Analytics (Weekly hours, History & exports, settings).
+- **Tab bar** (opens on Estimator every launch): Estimator (Daily Target card, Job details & estimator, Shift/Week done, Running total, NPT, Calculator), Timer (Live Tracking dial + Machine Setup Timer), Presets, Analytics (Weekly hours, History & exports, settings).
 - **Live Tracking dial** drives the existing Part Stopwatch (Start/Pause/Reset, parts timed, hourly output); *Next Part* adds a part, *Log Rejects* jumps to the rejects box, *Est. Finish* = now + the estimator's total.
 - **Presets** lists saved presets: tap to load, ✎ to edit, ✕ twice to delete.
 

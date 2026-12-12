@@ -73,7 +73,7 @@ final class BundledSite {
             "<script>(function(){try{var K='jobtimer_ui_style_v1',F='jt_midnight_default_v1';"
             + "if(!localStorage.getItem(F)){localStorage.setItem(K,'midnight');localStorage.setItem(F,'1');}"
             + "if(localStorage.getItem(K)==='midnight')document.documentElement.classList.add('jt-mn');"
-            + "var t=localStorage.getItem('jt_tab_v1')||'estimator';document.documentElement.setAttribute('data-jt-tab',t);"
+            + "document.documentElement.setAttribute('data-jt-tab','estimator');"
             + "}catch(e){}})();</script>\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/midnight.css\">\n";
     static final String BODY_INJECT = "<script src=\"/__app/app/midnight.js\"></script>\n";

@@ -12,7 +12,7 @@
 
   var H = document.documentElement;
   var UI_KEY = 'jobtimer_ui_style_v1', TAB_KEY = 'jt_tab_v1', PRESETS_KEY = 'jobtimer_job_presets_v1';
-  var TABS = ['timer', 'estimator', 'presets', 'analytics'];
+  var TABS = ['estimator', 'timer', 'presets', 'analytics'];
   function $(id) { return document.getElementById(id); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function tr(key, fallback) { try { var v = window.t && window.t(key); if (v && v !== key) return v; } catch (e) {} return fallback; }
@@ -337,6 +337,7 @@
     return origApply(json, add);
   };
 
-  function refreshAll() { refreshDaily(); refreshLive(); renderPresetList(); switchTab(H.getAttribute('data-jt-tab') || store(TAB_KEY) || 'estimator', true); }
+  function refreshAll() { refreshDaily(); refreshLive(); renderPresetList(); switchTab(H.getAttribute('data-jt-tab') || 'estimator', true); }
+  H.setAttribute('data-jt-tab', 'estimator'); // the app always opens on the Estimator tab
   refreshAll();
 })();
