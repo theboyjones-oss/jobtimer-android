@@ -358,6 +358,97 @@
     return origApply(json, add);
   };
 
+  /* ---------------- 8. User Guide: app sections ----------------
+     The guide body is replaced when the language changes, so these are re-added whenever they go missing. */
+  var GI = {
+    app: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    tabs: '<rect x="3" y="15" width="18" height="6" rx="2"/><path d="M8 15v6M12 15v6M16 15v6M5 4h14M5 8h14M5 12h9"/>',
+    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2h5M12 2v3"/>',
+    presets: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    widget: '<rect x="3" y="8" width="18" height="8" rx="3"/><path d="M7 12h6M16.5 12h1"/>',
+    google: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    offline: '<path d="M4 4l16 16M8.5 8.6A8 8 0 0 0 4 12M12 6a10 10 0 0 1 8.5 4.8M9 15a4 4 0 0 1 5.5-1"/><circle cx="12" cy="19" r="1"/>'
+  };
+  function ugCard(id, icon, title, body) {
+    return '<section class="ug-card" id="' + id + '"><div class="ug-card-head"><div class="ug-card-icon">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' + GI[icon] + '</svg></div>' +
+      '<h2>' + title + '</h2></div>' + body + '</section>';
+  }
+  var UG_INTRO = ugCard('ug-app', 'app', 'The Android App at a Glance',
+    '<p>In the Android app JobTimer is arranged in four tabs along the bottom of the screen. Everything is built into the app, so it works fully offline. Only cloud sync and Google sign-in use the internet.</p>' +
+    '<ul><li><strong>Estimator</strong> (opens first): Daily Target, Job Details &amp; Estimator, Shift / Week Done, Running Total, NPT and Calculator.</li>' +
+    '<li><strong>Timer:</strong> the Live Tracking dial and the Machine Setup Timer.</li>' +
+    '<li><strong>Presets:</strong> your saved jobs as cards.</li>' +
+    '<li><strong>Analytics:</strong> Weekly Hours, History &amp; Exports, plus App Theme, Language and Customize Windows.</li></ul>' +
+    '<div class="ug-tip-box"><strong>New in the app:</strong> see sections 11–17 at the end of this guide.</div>');
+  var UG_NOTES = {
+    'ug-stopwatch': '<strong>In the app:</strong> the stopwatch is on the <strong>Timer</strong> tab as the Live Tracking dial (section 12).',
+    'ug-gauge': '<strong>In the app:</strong> the bottom dial is replaced by the <strong>Daily Target</strong> card at the top of the Estimator tab. Tap it for today\'s progress. Weekly progress is on the <strong>Analytics</strong> tab under Weekly Hours.',
+    'ug-themes': '<strong>In the app:</strong> the theme picker is at the bottom of the <strong>Analytics</strong> tab. There\'s an extra <strong>Midnight</strong> theme, which is the app\'s default (section 14). Every theme uses the bottom-tab layout.',
+    'ug-cloud': '<strong>In the app:</strong> <em>Continue with Google</em> opens your phone\'s own Google account picker (section 16).'
+  };
+  var UG_NEW =
+    ugCard('ug-app-tabs', 'tabs', '11. Bottom Tabs',
+      '<p>Tap a tab to change screens. The app always opens on <strong>Estimator</strong>.</p>' +
+      '<ul><li><strong>Estimator:</strong> plan and log jobs, with the Daily Target card at the top showing today\'s hours, your target and a progress gauge.</li>' +
+      '<li><strong>Timer:</strong> time parts live and run the Machine Setup Timer.</li>' +
+      '<li><strong>Presets:</strong> load, edit and delete saved jobs.</li>' +
+      '<li><strong>Analytics:</strong> weekly hours, charts, history lookups, exports and app settings.</li></ul>' +
+      '<div class="ug-tip-box"><strong>Back button:</strong> closes any open pop-up first, then returns you to Estimator. On Estimator it leaves the app, and your timers keep running.</div>') +
+    ugCard('ug-app-live', 'timer', '12. Live Tracking Timer (Timer tab)',
+      '<ol><li>Tap <strong>Start</strong>. The glowing ring sweeps round once a minute.</li>' +
+      '<li>Tap <strong>Next Part</strong> each time you finish a part. <strong>Parts Timed</strong> counts up, and shows e.g. <code>#2 of 5</code> when the estimator has a number of parts.</li>' +
+      '<li>Tap <strong>Pause</strong> to see your <strong>Hourly Output</strong>, measured from your real cycle times. <strong>Resume</strong> carries on, and <strong>Reset</strong> clears the time and the count.</li></ol>' +
+      '<ul><li><strong>Est. Finish:</strong> the clock time you\'d finish the estimator\'s job if you started now (now + Total time).</li>' +
+      '<li><strong>Log Rejects:</strong> jumps to the Rejects box on the Estimator tab.</li></ul>') +
+    ugCard('ug-app-presets', 'presets', '13. Presets Screen',
+      '<ul><li><strong>Tap a card</strong> to load that job into Job Details &amp; Estimator.</li>' +
+      '<li><strong>✎</strong> loads it and starts editing on the Estimator tab. Change the details and tap Update.</li>' +
+      '<li><strong>✕</strong>, then <strong>Delete?</strong>, removes it (two taps, so nothing is deleted by accident).</li>' +
+      '<li><strong>+ Save current job as preset</strong> saves what\'s in Job Details. It needs a job title or job number.</li></ul>') +
+    ugCard('ug-app-midnight', 'moon', '14. Midnight Theme (Dark &amp; Light)',
+      '<p>A dark glass theme made for the app, and selected by default.</p>' +
+      '<ul><li>Tap the <strong>moon / sun</strong> button (top right) to switch Midnight between <strong>dark</strong> and <strong>light</strong>. Your choice is remembered.</li>' +
+      '<li>Change theme any time in <strong>Analytics → App Theme</strong>. Midnight\'s light/dark choice is kept separate from the other themes\' setting.</li></ul>') +
+    ugCard('ug-app-widget', 'widget', '15. Home-Screen Widget',
+      '<ol><li>Long-press your home screen, tap <strong>Widgets</strong>, then <strong>JobTimer → Job estimator</strong>, and drag it on. It\'s a slim, full-width bar.</li>' +
+      '<li>It shows the current job, its total time and <code>hours × parts</code>.</li>' +
+      '<li><strong>Tap the job details</strong> to open a pop-up where you can type the job title, job and op numbers, hours per part and parts. <strong>Save</strong> keeps them, and <strong>+ Add to total</strong> opens JobTimer and adds the job to today.</li>' +
+      '<li><strong>+ Add</strong> on the widget adds the current job straight away.</li></ol>' +
+      '<div class="ug-tip-box">Changes you make in the app show on the widget straight away.</div>') +
+    ugCard('ug-app-google', 'google', '16. Google Sign-In in the App',
+      '<p><strong>Continue with Google</strong> opens your phone\'s own Google account picker. Choose an account, and you\'re signed in to the same cloud account as Google sign-in on the website, so your data syncs between devices. Username and password sign-in works as before.</p>') +
+    ugCard('ug-app-offline', 'offline', '17. Offline, Exports &amp; Printing',
+      '<ul><li><strong>Works offline:</strong> everything is inside the app. Cloud sync catches up when you\'re back online.</li>' +
+      '<li><strong>Export CSV / TXT</strong> opens Android\'s <em>Save</em> screen, so you can save to Downloads, Drive and so on.</li>' +
+      '<li><strong>Print Report</strong> opens Android printing, where you can print or choose <em>Save as PDF</em>.</li>' +
+      '<li><strong>Barcode scanning</strong> asks for camera permission the first time you use it.</li></ul>');
+
+  function addGuideSections() {
+    var body = $('ugBodyContent');
+    if (!body || $('ug-app')) return;
+    var first = body.querySelector('.ug-card');
+    if (first) first.insertAdjacentHTML('beforebegin', UG_INTRO); else body.insertAdjacentHTML('afterbegin', UG_INTRO);
+    Object.keys(UG_NOTES).forEach(function (id) {
+      var sec = $(id);
+      if (sec && !sec.querySelector('.ug-app-note')) sec.insertAdjacentHTML('beforeend', '<div class="ug-tip-box ug-app-note">' + UG_NOTES[id] + '</div>');
+    });
+    var chips = body.querySelector('.nav-chips');
+    if (chips && !chips.querySelector('a[href="#ug-app"]')) {
+      chips.insertAdjacentHTML('afterbegin', '<a href="#ug-app">Android App</a>');
+      chips.insertAdjacentHTML('beforeend',
+        '<a href="#ug-app-tabs">Bottom Tabs</a><a href="#ug-app-live">Live Timer</a><a href="#ug-app-presets">Presets Screen</a>' +
+        '<a href="#ug-app-midnight">Midnight Theme</a><a href="#ug-app-widget">Widget</a><a href="#ug-app-google">Google Sign-In</a>' +
+        '<a href="#ug-app-offline">Offline &amp; Exports</a>');
+    }
+    var cards = body.querySelectorAll('.ug-card');
+    var last = cards[cards.length - 1];
+    if (last) last.insertAdjacentHTML('afterend', UG_NEW); else body.insertAdjacentHTML('beforeend', UG_NEW);
+  }
+  addGuideSections();
+  if ($('ugBodyContent')) new MutationObserver(function () { if (!$('ug-app')) addGuideSections(); }).observe($('ugBodyContent'), { childList: true });
+
   function refreshAll() { refreshDaily(); refreshLive(); renderPresetList(); switchTab(H.getAttribute('data-jt-tab') || 'estimator', true); }
   H.setAttribute('data-jt-tab', 'estimator'); // the app always opens on the Estimator tab
   refreshAll();

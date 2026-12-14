@@ -31,6 +31,7 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
   - The new screens use each theme's own colours, cards and buttons.
 - **Live Tracking dial** drives the existing Part Stopwatch (Start/Pause/Reset, parts timed, hourly output). *Next Part* adds a part, *Log Rejects* jumps to the rejects box, and *Est. Finish* = now + the estimator's total.
 - **Presets:** lists saved presets. Tap to load, ✎ to edit, ✕ twice to delete.
+- **User Guide** (? button): the app adds an "Android App at a Glance" card, "In the app" notes on sections 2, 7, 9 and 10, new sections 11–17 (tabs, Live Tracking, Presets, Midnight, widget, Google sign-in, offline/exports/printing) and quick-jump buttons for them. They're re-added automatically when the language changes (English only).
 - **Midnight** (`html.jt-mn`) is the app's default theme. Its sun/moon button switches between Midnight dark (default) and light (`html.jt-mn-light`), saved separately from the page's own light/dark setting, which the other six themes keep using.
 
 ## What the app adds on top of the website
