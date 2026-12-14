@@ -1,16 +1,18 @@
 /* =====================================================================
-   JobTimer Android — "Midnight" theme: tab bar, Daily Target card,
-   Live Tracking dial (drives the existing Part Stopwatch) and Presets.
+   JobTimer Android — app layer: tab layout for every theme (tab bar,
+   Daily Target card, Live Tracking dial driving the existing Part
+   Stopwatch, Presets screen) plus the Midnight theme's dark/light switch.
    App-only layer, injected by the app after the shared page's scripts.
    It only reads/clicks the page's own elements, so all saving, totals,
    sync and history logic stays exactly as on the website.
    ===================================================================== */
 (function () {
   'use strict';
-  if (window.__jtMidnight) return;
-  window.__jtMidnight = true;
-
   var H = document.documentElement;
+  if (window.__jtAppLayer) return;
+  window.__jtAppLayer = true;
+  H.classList.add('jt-tabs');
+
   var UI_KEY = 'jobtimer_ui_style_v1', TAB_KEY = 'jt_tab_v1', PRESETS_KEY = 'jobtimer_job_presets_v1';
   var TABS = ['estimator', 'timer', 'presets', 'analytics'];
   function $(id) { return document.getElementById(id); }
@@ -58,7 +60,8 @@
   if (uiSelect) uiSelect.addEventListener('change', function () {
     var on = uiSelect.value === 'midnight';
     H.classList.toggle('jt-mn', on);
-    if (on) { refreshAll(); window.scrollTo(0, 0); }
+    setMidnightMode(store(MODE_KEY) === 'light' ? 'light' : 'dark');
+    refreshAll();
   });
 
   /* ---------------- 1b. Midnight dark / light (the sun-moon button) ----------------
@@ -106,15 +109,15 @@
 
   var GAUGE_LEN = Math.PI * 54;
   var daily = el(
-    '<div id="jtDaily" data-jt-in="estimator" role="button" tabindex="0">' +
+    '<div id="jtDaily" class="section" data-jt-in="estimator" role="button" tabindex="0">' +
       '<div class="jt-cardhead">' + ICON.target + '<span>Daily Target</span></div>' +
       '<div class="jt-daily-row">' +
         '<div class="jt-daily-today"><div class="jt-daily-k">Today</div><div class="jt-daily-v" id="jtDayTotal">0:00</div></div>' +
         '<div class="jt-gauge"><svg viewBox="0 0 132 72">' +
-          '<defs><linearGradient id="jtGaugeGrad" x1="0" x2="1"><stop offset="0" stop-color="#3a7bf0"/><stop offset="1" stop-color="#5fe0d6"/></linearGradient></defs>' +
+          '<defs><linearGradient id="jtGaugeGrad" x1="0" x2="1"><stop class="jt-g1" offset="0"/><stop class="jt-g2" offset="1"/></linearGradient></defs>' +
           '<path class="jt-gauge-track" d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="rgba(140,180,215,0.18)" stroke-width="9" stroke-linecap="round"/>' +
-          '<path id="jtGaugeArc" d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="url(#jtGaugeGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999" style="filter:drop-shadow(0 0 5px rgba(92,208,255,.55))"/>' +
-          '<circle id="jtGaugeDot" cx="12" cy="66" r="4" fill="#5fe0d6"/>' +
+          '<path id="jtGaugeArc" d="M12 66 A54 54 0 0 1 120 66" fill="none" stroke="url(#jtGaugeGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 999"/>' +
+          '<circle id="jtGaugeDot" cx="12" cy="66" r="4"/>' +
         '</svg><div class="jt-gauge-pct" id="jtDayPct">0%</div></div>' +
         '<div class="jt-daily-target"><div class="jt-daily-k">Target</div><div class="jt-daily-v" id="jtDayTarget">8:00<small>hrs</small></div></div>' +
       '</div>' +
@@ -151,27 +154,27 @@
   }
   var live = el(
     '<div id="jtLive" data-jt-in="timer">' +
-      '<div class="jt-card jt-dial-card">' +
+      '<div class="section jt-card jt-dial-card">' +
         '<div class="jt-dial">' +
           '<svg class="jt-ring" viewBox="0 0 300 300">' +
             '<defs>' +
-              '<linearGradient id="jtRingGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe0d6"/><stop offset=".5" stop-color="#3fb2f2"/><stop offset="1" stop-color="#3a7bf0"/></linearGradient>' +
+              '<linearGradient id="jtRingGrad" x1="0" y1="0" x2="1" y2="1"><stop class="jt-r1" offset="0"/><stop class="jt-r2" offset=".5"/><stop class="jt-r3" offset="1"/></linearGradient>' +
               '<radialGradient id="jtDiscGrad" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#1c3550"/><stop offset="1" stop-color="#0b1726"/></radialGradient>' +
             '</defs>' +
-            '<circle class="jt-ring-glow" cx="150" cy="150" r="146" fill="none" stroke="rgba(92,208,255,0.10)" stroke-width="10" style="filter:blur(6px)"/>' +
+            '<circle class="jt-ring-glow" cx="150" cy="150" r="146" fill="none" stroke-width="10"/>' +
             ticks +
             '<circle class="jt-ring-track" cx="150" cy="150" r="118" fill="none" stroke="rgba(90,150,200,0.20)" stroke-width="9"/>' +
-            '<circle id="jtRingArc" cx="150" cy="150" r="118" fill="none" stroke="url(#jtRingGrad)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 150 150)" stroke-dasharray="0 ' + C.toFixed(1) + '" style="filter:drop-shadow(0 0 8px rgba(92,208,255,.7))"/>' +
+            '<circle id="jtRingArc" cx="150" cy="150" r="118" fill="none" stroke="url(#jtRingGrad)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 150 150)" stroke-dasharray="0 ' + C.toFixed(1) + '"/>' +
             '<circle class="jt-ring-disc" cx="150" cy="150" r="106" fill="url(#jtDiscGrad)" stroke="rgba(120,175,220,0.18)" stroke-width="1"/>' +
-            '<circle id="jtRingTip" cx="150" cy="32" r="6" fill="#bff3ff" style="filter:drop-shadow(0 0 6px #5cd0ff)"/>' +
+            '<circle id="jtRingTip" cx="150" cy="32" r="6"/>' +
           '</svg>' +
           '<div class="jt-dial-inner">' +
             '<div class="jt-dial-icon">' + ICON.stopwatch + '</div>' +
             '<div class="jt-dial-clock" id="jtClock">00:00.0</div>' +
             '<div class="jt-dial-label">Active Part Timer</div>' +
             '<div class="jt-dial-btns">' +
-              '<button type="button" class="jt-pill primary" id="jtStartPause"></button>' +
-              '<button type="button" class="jt-pill" id="jtReset">' + ICON.reset + '<span></span></button>' +
+              '<button type="button" class="btn btn-primary jt-pill" id="jtStartPause"></button>' +
+              '<button type="button" class="btn btn-outline jt-pill" id="jtReset">' + ICON.reset + '<span></span></button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -181,8 +184,8 @@
           '<div class="jt-stat"><div class="jt-stat-k">Est. Finish</div><div class="jt-stat-v" id="jtFinish">—</div></div>' +
         '</div>' +
         '<div class="jt-actions">' +
-          '<button type="button" class="jt-act warn" id="jtLogRejects">' + ICON.warn + '<span>Log Rejects</span></button>' +
-          '<button type="button" class="jt-act" id="jtNextPart">' + ICON.arrow + '<span>Next Part</span></button>' +
+          '<button type="button" class="btn btn-outline jt-act warn" id="jtLogRejects">' + ICON.warn + '<span>Log Rejects</span></button>' +
+          '<button type="button" class="btn btn-outline jt-act" id="jtNextPart">' + ICON.arrow + '<span>Next Part</span></button>' +
         '</div>' +
         '<div class="jt-hint" id="jtLiveHint">Start the timer and tap <b>Next Part</b> each time you finish one. Pause to see your measured hourly output.</div>' +
       '</div>' +
@@ -248,7 +251,7 @@
       if (q) { q.scrollIntoView({ block: 'center', behavior: 'smooth' }); q.focus(); }
     }, 120);
   });
-  setInterval(function () { if (isOn() && H.getAttribute('data-jt-tab') === 'timer') refreshLive(); }, 100);
+  setInterval(function () { if (H.getAttribute('data-jt-tab') === 'timer') refreshLive(); }, 100);
 
   /* ---------------- 5. Presets tab ---------------- */
   var presetsView = el(
@@ -271,13 +274,13 @@
     var list = $('jtPresetList'); if (!list) return;
     var ps = loadPresets();
     if (!ps.length) {
-      list.innerHTML = '<div class="jt-card jt-empty">No presets yet.<br>Fill in a job on the <b>Estimator</b> tab, then tap <b>Save current job as preset</b>.</div>';
+      list.innerHTML = '<div class="section jt-card jt-empty">No presets yet.<br>Fill in a job on the <b>Estimator</b> tab, then tap <b>Save current job as preset</b>.</div>';
       return;
     }
     list.innerHTML = ps.map(function (p, i) {
       var title = p.title || p.number || 'Preset';
       var sub = [p.title && p.number ? p.number : '', p.op || ''].filter(Boolean).join('  ·  ');
-      return '<div class="jt-card jt-preset" data-i="' + i + '">' +
+      return '<div class="section jt-card jt-preset" data-i="' + i + '">' +
         '<div class="jt-preset-main"><div class="jt-preset-title">' + esc(title) + '</div>' +
         (sub ? '<div class="jt-preset-sub">' + esc(sub) + '</div>' : '') + '</div>' +
         '<div class="jt-preset-hrs">' + esc(p.hours || 0) + ' h</div>' +
@@ -346,12 +349,12 @@
   var origBack = window.__jtBack;
   window.__jtBack = function () {
     var r = origBack ? origBack() : 'exit';
-    if (r === 'exit' && isOn() && H.getAttribute('data-jt-tab') !== 'estimator') { switchTab('estimator'); return 'handled'; }
+    if (r === 'exit' && H.getAttribute('data-jt-tab') !== 'estimator') { switchTab('estimator'); return 'handled'; }
     return r;
   };
   var origApply = window.__jtApplyEstimator;
   if (origApply) window.__jtApplyEstimator = function (json, add) {
-    if (isOn()) switchTab('estimator');
+    switchTab('estimator');
     return origApply(json, add);
   };
 

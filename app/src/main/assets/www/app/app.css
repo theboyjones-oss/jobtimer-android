@@ -1,0 +1,674 @@
+/* =====================================================================
+   JobTimer Android — app layer (injected by the app on top of the shared
+   index.html; the website is unchanged).
+
+   1. TAB LAYOUT for every theme (html.jt-tabs): bottom tab bar, Daily Target
+      card, Live Tracking dial, Presets screen. Colours come from the active
+      theme's own variables and its .section / .btn styles.
+   2. MIDNIGHT theme colours (html.jt-mn), dark by default, light via the
+      sun/moon button (html.jt-mn-light).
+   ===================================================================== */
+
+#jtTabBar, #jtDaily, #jtLive, #jtPresets, #jtTabHeading { display: none; }
+
+html.jt-tabs body { --jt-cyan: var(--amber); --jt-glow: none; }
+
+/* Bottom summary bar is replaced by the Daily Target card + tab bar */
+html.jt-tabs .summary-bar { display: none !important; }
+html.jt-tabs .footer-space { height: calc(96px + env(safe-area-inset-bottom)) !important; }
+
+/* Which parts of the page each tab shows */
+html.jt-tabs[data-jt-tab="timer"] [data-jt-in]:not([data-jt-in~="timer"]),
+html.jt-tabs[data-jt-tab="estimator"] [data-jt-in]:not([data-jt-in~="estimator"]),
+html.jt-tabs[data-jt-tab="presets"] [data-jt-in]:not([data-jt-in~="presets"]),
+html.jt-tabs[data-jt-tab="analytics"] [data-jt-in]:not([data-jt-in~="analytics"]) { display: none !important; }
+
+/* ---------- Tab bar ---------- */
+html.jt-tabs #jtTabBar {
+  display: flex;
+  position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60;
+  background: var(--panel); color: var(--ink);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--line); border-radius: 22px; padding: 6px;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.35), var(--shadow-sm);
+}
+html.jt-tabs #jtTabBar button {
+  flex: 1; background: none; border: 0; color: var(--muted); font-family: var(--sans); font-size: 11.5px; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px; border-radius: 16px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html.jt-tabs #jtTabBar button svg { width: 22px; height: 22px; }
+html.jt-tabs #jtTabBar button.on { color: var(--amber); background: rgba(var(--accent-rgb), 0.12); }
+
+html.jt-tabs #jtTabHeading { display: block; text-align: center; font-family: var(--sans); font-weight: 800; font-size: 17px; color: var(--ink); margin: 16px 0 2px; }
+html.jt-tabs[data-jt-tab="estimator"] #jtTabHeading { display: none; }
+
+/* ---------- Cards (they also carry the theme's .section class) ---------- */
+html.jt-tabs .jt-card { padding: 14px 16px; }
+
+/* ---------- Daily Target ---------- */
+html.jt-tabs #jtDaily { display: block; margin-top: 14px; padding: 14px 16px 12px; cursor: pointer; }
+html.jt-tabs .jt-cardhead { display: flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 12.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+html.jt-tabs .jt-cardhead svg { width: 16px; height: 16px; color: var(--amber); }
+html.jt-tabs .jt-daily-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-top: 6px; }
+html.jt-tabs .jt-daily-k { font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+html.jt-tabs .jt-daily-v { font-family: var(--mono); font-weight: 800; font-size: 24px; color: var(--ink); line-height: 1.15; }
+html.jt-tabs .jt-daily-v small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+html.jt-tabs .jt-daily-today .jt-daily-v { color: var(--jt-cyan); text-shadow: var(--jt-glow); }
+html.jt-tabs .jt-daily-target { text-align: right; }
+html.jt-tabs .jt-gauge { position: relative; width: 132px; height: 72px; }
+html.jt-tabs .jt-gauge svg { width: 132px; height: 72px; overflow: visible; }
+html.jt-tabs .jt-gauge-pct { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-family: var(--mono); font-weight: 800; font-size: 19px; color: var(--ink); }
+html.jt-tabs .jt-gauge-track { stroke: rgba(var(--ink-rgb), 0.12); }
+html.jt-tabs .jt-g1 { stop-color: var(--amber); }
+html.jt-tabs .jt-g2 { stop-color: var(--teal); }
+html.jt-tabs #jtGaugeDot { fill: var(--teal); }
+
+/* ---------- Live Tracking (Timer tab) ---------- */
+html.jt-tabs[data-jt-tab="timer"] #jtLive { display: block; }
+html.jt-tabs #jtLive .jt-dial-card { margin-top: 12px; padding: 18px 14px 16px; }
+html.jt-tabs .jt-dial { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 4px auto 0; }
+html.jt-tabs .jt-dial svg.jt-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+html.jt-tabs .jt-dial-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+html.jt-tabs .jt-dial-icon { width: 26px; height: 26px; color: var(--ink-soft); margin-bottom: 2px; }
+html.jt-tabs .jt-dial-clock { font-family: var(--mono); font-weight: 800; font-size: clamp(34px, 11.5vw, 46px); color: var(--jt-cyan); letter-spacing: 0.02em; }
+html.jt-tabs .jt-dial-label { font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight: 700; }
+html.jt-tabs .jt-dial-btns { display: flex; gap: 10px; margin-top: 10px; }
+html.jt-tabs .jt-ring-glow { stroke: rgba(var(--accent-rgb), 0.10); }
+html.jt-tabs .jt-tick-big { stroke: rgba(var(--ink-rgb), 0.45); }
+html.jt-tabs .jt-tick { stroke: rgba(var(--ink-rgb), 0.18); }
+html.jt-tabs .jt-ring-track { stroke: rgba(var(--ink-rgb), 0.10); }
+html.jt-tabs .jt-ring-disc { fill: var(--panel-raised); stroke: var(--line); }
+html.jt-tabs #jtRingTip { fill: var(--amber); }
+html.jt-tabs .jt-r1 { stop-color: var(--teal); }
+html.jt-tabs .jt-r2 { stop-color: var(--amber); }
+html.jt-tabs .jt-r3 { stop-color: var(--amber-deep); }
+/* pills / action buttons use the theme's .btn classes; these only set the shape */
+html.jt-tabs .btn.jt-pill { width: auto; margin: 0; border-radius: 999px; padding: 8px 16px; font-size: 13px; letter-spacing: 0.04em; gap: 6px; }
+html.jt-tabs .jt-pill svg { width: 14px; height: 14px; }
+html.jt-tabs .jt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+html.jt-tabs .jt-stat { background: var(--panel-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 6px 9px; text-align: center; min-width: 0; }
+html.jt-tabs .jt-stat-k { font-family: var(--sans); font-size: 11px; font-weight: 700; color: var(--muted); }
+html.jt-tabs .jt-stat-v { font-family: var(--mono); font-weight: 800; font-size: 19px; color: var(--ink); margin-top: 3px; white-space: nowrap; }
+html.jt-tabs .jt-stat-v small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+html.jt-tabs .jt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+html.jt-tabs .btn.jt-act { margin: 0; padding: 12px 8px; font-size: 14px; gap: 7px; }
+html.jt-tabs .btn.jt-act.warn { background: transparent; color: var(--red, #d9534f); border-color: var(--red, #d9534f); box-shadow: none; }
+html.jt-tabs .jt-act svg { width: 16px; height: 16px; }
+html.jt-tabs .jt-hint { font-family: var(--sans); font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.4; }
+
+/* ---------- Presets tab ---------- */
+html.jt-tabs[data-jt-tab="presets"] #jtPresets { display: block; }
+html.jt-tabs .jt-preset { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 12px 12px 14px; cursor: pointer; }
+html.jt-tabs .jt-preset-main { flex: 1; min-width: 0; }
+html.jt-tabs .jt-preset-title { font-family: var(--sans); font-weight: 800; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.jt-tabs .jt-preset-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.jt-tabs .jt-preset-hrs { font-family: var(--mono); font-weight: 800; color: var(--jt-cyan); font-size: 15px; white-space: nowrap; }
+html.jt-tabs .jt-icon-btn { width: 38px; height: 38px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel-raised); color: var(--ink-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+html.jt-tabs .jt-icon-btn svg { width: 16px; height: 16px; }
+html.jt-tabs .jt-icon-btn.danger.armed { background: var(--warn); border-color: var(--warn-deep); color: var(--warn-ink); width: auto; padding: 0 10px; font-family: var(--sans); font-weight: 800; font-size: 12px; }
+html.jt-tabs .jt-empty { text-align: center; color: var(--muted); font-family: var(--sans); font-size: 14px; padding: 26px 12px; line-height: 1.5; }
+html.jt-tabs .jt-save-preset { margin-top: 14px; width: 100%; }
+
+#jtToast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: var(--panel-raised); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; font-family: var(--sans); font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 86vw; text-align: center; box-shadow: var(--shadow); }
+#jtToast.show { opacity: 1; }
+
+/* =====================================================================
+   MIDNIGHT theme colours
+   ===================================================================== */
+/* =====================================================================
+   JobTimer Android — "Midnight" theme, tab bar, Live Tracking & Presets
+   App-only layer: injected by the app on top of the shared index.html.
+   Everything is scoped to html.jt-mn, so other themes are untouched.
+   ===================================================================== */
+
+
+html.jt-mn body,
+html.jt-mn body.dark {
+  --bg: #0a1420;
+  --panel: rgba(22, 36, 52, 0.62);
+  --panel-raised: rgba(255, 255, 255, 0.045);
+  --panel-sunken: rgba(4, 10, 18, 0.55);
+  --line: rgba(120, 175, 220, 0.16);
+  --line-strong: rgba(120, 175, 220, 0.30);
+  --ink: #e8f1f8;
+  --ink-soft: #b9cad8;
+  --muted: #7f97ab;
+  --amber: #3b9cf5;
+  --amber-ink: #ffffff;
+  --amber-deep: #2a6fd0;
+  --teal: #4fc3f7;
+  --teal-glow: #7fdcff;
+  --sync-grad-1: #1d3f66;
+  --sync-grad-2: #19506b;
+  --red: #ff6b6b;
+  --red-deep: #c94545;
+  --amber-light: #7fdcff;
+  --warn: #f6a04d;
+  --warn-ink: #1b1206;
+  --warn-deep: #b8701f;
+  --amber-glow: rgba(79, 195, 247, 0.20);
+  --accent-rgb: 79, 195, 247;
+  --teal-glow-rgb: 127, 220, 255;
+  --ink-rgb: 232, 241, 248;
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --jt-cyan: #5cd0ff;
+  --jt-glow: 0 0 18px rgba(92, 208, 255, 0.35);
+  --jt-grad: linear-gradient(90deg, #3a7bf0 0%, #3fb2f2 55%, #5fe0d6 100%);
+  --sans: 'Inter', 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(64, 140, 210, 0.28), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(40, 110, 170, 0.18), transparent 60%),
+    linear-gradient(180deg, #0c1826 0%, #08111b 100%) !important;
+  background-attachment: fixed !important;
+  background-color: #0a1420 !important; /* solid colour too: the app reads it for the status bar */
+  color: var(--ink);
+}
+
+/* ---------- Top bar ---------- */
+html.jt-mn .topbar {
+  background: rgba(10, 20, 32, 0.72) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+
+html.jt-mn .brand-text h1,
+html.jt-mn .brand-text .brand-title { color: var(--ink) !important; font-family: var(--sans) !important; text-transform: none; letter-spacing: 0; }
+
+html.jt-mn #dateTime { color: var(--muted) !important; font-family: var(--mono); }
+
+html.jt-mn .icon-btn {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--jt-cyan) !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
+}
+
+html.jt-mn .icon-btn.bmc-btn { color: #3a2408 !important; background: linear-gradient(160deg, #f7c869, #e19b2c) !important; border-color: rgba(255, 210, 120, 0.6) !important; box-shadow: 0 0 14px rgba(245, 185, 66, 0.35) !important; }
+
+html.jt-mn #aboutLogoBtn { background: rgba(59, 156, 245, 0.16) !important; color: var(--jt-cyan) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+
+/* ---------- Cards (glass) ---------- */
+html.jt-mn .section,
+html.jt-mn #jtDaily,
+html.jt-mn .jt-card {
+  background: linear-gradient(160deg, rgba(34, 54, 76, 0.55), rgba(16, 28, 42, 0.62)) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow) !important;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  color: var(--ink);
+}
+
+html.jt-mn .section-head h2 { color: var(--ink) !important; font-family: var(--sans) !important; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px !important; }
+
+html.jt-mn .section-icon { background: rgba(92, 208, 255, 0.10) !important; color: var(--jt-cyan) !important; border: 1px solid var(--line) !important; border-radius: 8px !important; }
+
+/* ---------- Sync banner ---------- */
+html.jt-mn .sync-banner {
+  background: linear-gradient(135deg, rgba(43, 98, 160, 0.55), rgba(26, 72, 118, 0.55)) !important;
+  border: 1px solid rgba(92, 208, 255, 0.35) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: 0 0 0 1px rgba(92, 208, 255, 0.06), 0 10px 30px -12px rgba(20, 90, 170, 0.55) !important;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  color: #eaf5ff !important;
+}
+
+/* ---------- Fields ---------- */
+html.jt-mn .field label,
+html.jt-mn .estimator-fields label { color: var(--ink-soft) !important; text-transform: none; font-family: var(--sans) !important; }
+
+html.jt-mn .field input,
+html.jt-mn .field select,
+html.jt-mn select,
+html.jt-mn input[type="text"],
+html.jt-mn input[type="number"],
+html.jt-mn input[type="date"],
+html.jt-mn input[type="week"],
+html.jt-mn input[type="password"],
+html.jt-mn input[type="email"],
+html.jt-mn textarea {
+  background: rgba(4, 12, 22, 0.55) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.jt-mn input:focus,
+html.jt-mn select:focus,
+html.jt-mn textarea:focus {
+  outline: none !important;
+  border-color: rgba(92, 208, 255, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(92, 208, 255, 0.15) !important;
+}
+
+html.jt-mn input::placeholder { color: #5f7488 !important; }
+
+html.jt-mn select option { background: #13202e; color: var(--ink); }
+
+/* ---------- Estimate result (glowing total) ---------- */
+html.jt-mn .estimate-result {
+  background: linear-gradient(135deg, rgba(20, 70, 90, 0.55), rgba(16, 44, 66, 0.55)) !important;
+  border: 1px solid rgba(92, 208, 255, 0.40) !important;
+  box-shadow: inset 0 0 22px rgba(92, 208, 255, 0.10) !important;
+}
+
+html.jt-mn #estResult { color: var(--jt-cyan) !important; text-shadow: var(--jt-glow); }
+
+html.jt-mn .estimate-sub { color: var(--muted) !important; }
+
+html.jt-mn .reject-box { background: rgba(255, 255, 255, 0.03) !important; border: 1px solid var(--line) !important; border-radius: var(--radius-sm) !important; }
+
+/* ---------- Buttons ---------- */
+html.jt-mn .btn { border-radius: 14px !important; }
+
+html.jt-mn .btn-primary,
+html.jt-mn .add-total-btn {
+  background: var(--jt-grad) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 8px 22px -8px rgba(63, 178, 242, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+html.jt-mn .btn-primary:disabled,
+html.jt-mn .add-total-btn:disabled { opacity: 0.45; }
+
+html.jt-mn .btn-outline,
+html.jt-mn .btn-ghost,
+html.jt-mn .week-complete-btn {
+  background: rgba(59, 156, 245, 0.08) !important;
+  border: 1px solid rgba(92, 208, 255, 0.45) !important;
+  color: #8fdcff !important;
+  box-shadow: none !important;
+}
+
+html.jt-mn .btn-ghost:disabled { opacity: 0.4; }
+
+html.jt-mn .btn-danger { background: rgba(255, 107, 107, 0.10) !important; border: 1px solid rgba(255, 107, 107, 0.5) !important; color: #ff9a9a !important; box-shadow: none !important; }
+
+html.jt-mn #win_estimator button:not(.add-total-btn):not(.btn-primary):not([class*="scan"]) {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+
+html.jt-mn #win_estimator button[id^="scan"] { background: rgba(92, 208, 255, 0.08) !important; color: var(--jt-cyan) !important; border-color: var(--line) !important; }
+
+/* Lists / rows in other cards */
+html.jt-mn .entry-row,
+html.jt-mn .week-history-row,
+html.jt-mn .history-row,
+html.jt-mn li { border-color: var(--line) !important; }
+
+html.jt-mn .theoretical-output-box,
+html.jt-mn .part-timer-display { background: rgba(255, 255, 255, 0.04) !important; border-color: var(--line) !important; }
+
+/* Overlays / pop-ups */
+html.jt-mn .scanner-box,
+html.jt-mn .userguide-box {
+  background: linear-gradient(160deg, #15263a, #0e1a28) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html.jt-mn .toast-container > * { background: rgba(18, 32, 48, 0.95) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+
+/* ---------- Replace the bottom summary bar with the tab bar ---------- */
+html.jt-tabs .summary-bar { display: none !important; }
+
+html.jt-tabs .footer-space { height: calc(96px + env(safe-area-inset-bottom)) !important; }
+
+/* ---------- Tabs: which parts of the page each tab shows ---------- */
+html.jt-tabs[data-jt-tab="timer"] [data-jt-in]:not([data-jt-in~="timer"]),
+html.jt-tabs[data-jt-tab="estimator"] [data-jt-in]:not([data-jt-in~="estimator"]),
+html.jt-tabs[data-jt-tab="presets"] [data-jt-in]:not([data-jt-in~="presets"]),
+html.jt-tabs[data-jt-tab="analytics"] [data-jt-in]:not([data-jt-in~="analytics"]) { display: none !important; }
+
+/* Sections opened in another tab stay open; history views keep their own show/hide inside Analytics */
+
+/* ---------- Tab bar ---------- */
+html.jt-mn #jtTabBar {
+  display: flex;
+  position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60;
+  background: rgba(12, 22, 34, 0.86);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.75);
+  padding: 6px;
+}
+
+html.jt-mn #jtTabBar button {
+  flex: 1; background: none; border: 0; color: #7189a0; font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px; border-radius: 16px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.jt-mn #jtTabBar button svg { width: 22px; height: 22px; }
+
+html.jt-mn #jtTabBar button.on { color: var(--jt-cyan); background: rgba(92, 208, 255, 0.10); text-shadow: var(--jt-glow); }
+
+html.jt-mn #jtTabBar button.on svg { filter: drop-shadow(0 0 6px rgba(92, 208, 255, 0.6)); }
+
+/* Tab page heading (Timer / Presets / Analytics) */
+html.jt-mn #jtTabHeading { display: block; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 17px; color: var(--ink); margin: 16px 0 2px; }
+
+html.jt-tabs[data-jt-tab="estimator"] #jtTabHeading { display: none; }
+
+/* ---------- Daily Target card ---------- */
+html.jt-mn #jtDaily { display: block; margin-top: 14px; padding: 14px 16px 12px; cursor: pointer; }
+
+html.jt-mn .jt-cardhead { display: flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 12.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+
+html.jt-mn .jt-cardhead svg { width: 16px; height: 16px; color: var(--jt-cyan); }
+
+html.jt-mn .jt-daily-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-top: 6px; }
+
+html.jt-mn .jt-daily-k { font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+
+html.jt-mn .jt-daily-v { font-family: var(--mono); font-weight: 800; font-size: 24px; color: var(--ink); line-height: 1.15; }
+
+html.jt-mn .jt-daily-v small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+
+html.jt-mn .jt-daily-today .jt-daily-v { color: var(--jt-cyan); text-shadow: var(--jt-glow); }
+
+html.jt-mn .jt-daily-target { text-align: right; }
+
+html.jt-mn .jt-gauge { position: relative; width: 132px; height: 72px; }
+
+html.jt-mn .jt-gauge svg { width: 132px; height: 72px; overflow: visible; }
+
+html.jt-mn .jt-gauge-pct { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-family: var(--mono); font-weight: 800; font-size: 19px; color: var(--ink); }
+
+/* ---------- Live Tracking (Timer tab) ---------- */
+html.jt-tabs[data-jt-tab="timer"] #jtLive { display: block; }
+
+html.jt-mn #jtLive .jt-dial-card { margin-top: 12px; padding: 18px 14px 16px; }
+
+html.jt-mn .jt-dial { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 4px auto 0; }
+
+html.jt-mn .jt-dial svg.jt-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+html.jt-mn .jt-dial-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+
+html.jt-mn .jt-dial-icon { width: 26px; height: 26px; color: #cfe9ff; opacity: 0.9; margin-bottom: 2px; }
+
+html.jt-mn .jt-dial-clock { font-family: var(--mono); font-weight: 800; font-size: clamp(34px, 11.5vw, 46px); color: var(--jt-cyan); text-shadow: 0 0 22px rgba(92, 208, 255, 0.55); letter-spacing: 0.02em; }
+
+html.jt-mn .jt-dial-label { font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight: 600; }
+
+html.jt-mn .jt-dial-btns { display: flex; gap: 10px; margin-top: 10px; }
+
+html.jt-mn .jt-pill {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 8px 16px; font-family: var(--sans); font-weight: 800; font-size: 13px; letter-spacing: 0.04em;
+  border: 1px solid rgba(92, 208, 255, 0.45); background: rgba(59, 156, 245, 0.10); color: #a9e4ff; cursor: pointer;
+}
+
+html.jt-mn .jt-pill.primary { background: linear-gradient(90deg, #3a7bf0, #3fb2f2); border: 0; color: #fff; box-shadow: 0 6px 18px -6px rgba(63, 178, 242, 0.8); }
+
+html.jt-mn .jt-pill svg { width: 14px; height: 14px; }
+
+html.jt-mn .jt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+
+html.jt-mn .jt-stat { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px 9px; text-align: center; min-width: 0; }
+
+html.jt-mn .jt-stat-k { font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--muted); }
+
+html.jt-mn .jt-stat-v { font-family: var(--mono); font-weight: 800; font-size: 19px; color: var(--ink); margin-top: 3px; white-space: nowrap; }
+
+html.jt-mn .jt-stat-v small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+
+html.jt-mn .jt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+
+html.jt-mn .jt-act { border-radius: 14px; padding: 12px 8px; font-family: var(--sans); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; background: rgba(59, 156, 245, 0.08); border: 1px solid rgba(92, 208, 255, 0.45); color: #8fdcff; }
+
+html.jt-mn .jt-act.warn { background: rgba(255, 107, 107, 0.08); border-color: rgba(255, 107, 107, 0.5); color: #ff9393; }
+
+html.jt-mn .jt-act svg { width: 16px; height: 16px; }
+
+html.jt-mn .jt-hint { font-family: var(--sans); font-size: 12px; color: var(--muted); text-align: center; margin-top: 10px; line-height: 1.4; }
+
+/* ---------- Presets tab ---------- */
+html.jt-tabs[data-jt-tab="presets"] #jtPresets { display: block; }
+
+html.jt-mn .jt-preset { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 12px 12px 14px; cursor: pointer; }
+
+html.jt-mn .jt-preset-main { flex: 1; min-width: 0; }
+
+html.jt-mn .jt-preset-title { font-family: var(--sans); font-weight: 700; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+html.jt-mn .jt-preset-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+html.jt-mn .jt-preset-hrs { font-family: var(--mono); font-weight: 800; color: var(--jt-cyan); font-size: 15px; white-space: nowrap; }
+
+html.jt-mn .jt-icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+
+html.jt-mn .jt-icon-btn svg { width: 16px; height: 16px; }
+
+html.jt-mn .jt-icon-btn.danger.armed { background: rgba(255, 107, 107, 0.2); border-color: rgba(255, 107, 107, 0.7); color: #ffb0b0; width: auto; padding: 0 10px; font-family: var(--sans); font-weight: 700; font-size: 12px; }
+
+html.jt-mn .jt-empty { text-align: center; color: var(--muted); font-family: var(--sans); font-size: 14px; padding: 26px 12px; line-height: 1.5; }
+
+html.jt-mn .jt-save-preset { margin-top: 14px; width: 100%; }
+
+/* Small toast used by the app layer */
+#jtToast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; background: rgba(18, 32, 48, 0.96); color: #e8f1f8; border: 1px solid rgba(92, 208, 255, 0.35); border-radius: 14px; padding: 10px 16px; font-family: var(--sans); font-size: 14px; font-weight: 600; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 86vw; text-align: center; }
+
+html.jt-mn #jtToast.show { opacity: 1; }
+
+/* Closed sections: no empty space under the heading */
+html.jt-mn .section.collapsible.collapsed { padding-top: 14px !important; padding-bottom: 14px !important; }
+
+html.jt-mn .section.collapsible.collapsed > .section-head { margin-bottom: 0 !important; }
+
+/* =====================================================================
+   Midnight — LIGHT mode (sun/moon button). Dark stays the default.
+   ===================================================================== */
+/* Sun/moon icon shows the current Midnight mode */
+html.jt-mn .icon-btn-theme .icon-sun { display: none !important; }
+
+html.jt-mn .icon-btn-theme .icon-moon { display: block !important; }
+
+html.jt-mn.jt-mn-light .icon-btn-theme .icon-sun { display: block !important; }
+
+html.jt-mn.jt-mn-light .icon-btn-theme .icon-moon { display: none !important; }
+
+html.jt-mn .icon-btn-theme svg { stroke: var(--jt-cyan) !important; }
+
+html.jt-mn.jt-mn-light body,
+html.jt-mn.jt-mn-light body.dark {
+  --bg: #eef3f8;
+  --panel: rgba(255, 255, 255, 0.80);
+  --panel-raised: #ffffff;
+  --panel-sunken: #e8eff6;
+  --line: rgba(30, 80, 130, 0.14);
+  --line-strong: rgba(30, 80, 130, 0.26);
+  --ink: #0f1e2c;
+  --ink-soft: #33475b;
+  --muted: #5e7387;
+  --amber: #2f86e8;
+  --amber-deep: #2268c4;
+  --teal: #0b8fc9;
+  --teal-glow: #0b8fc9;
+  --amber-light: #0b8fd0;
+  --ink-rgb: 15, 30, 44;
+  --shadow: 0 10px 28px -14px rgba(20, 60, 100, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-sm: 0 2px 8px rgba(20, 60, 100, 0.12);
+  --jt-cyan: #0b8fd0;
+  --jt-glow: none;
+  color-scheme: light;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(80, 160, 230, 0.20), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(95, 224, 214, 0.14), transparent 60%),
+    linear-gradient(180deg, #f3f7fb 0%, #e5edf5 100%) !important;
+  background-attachment: fixed !important;
+  background-color: #eef3f8 !important;
+  color: var(--ink);
+}
+
+html.jt-mn.jt-mn-light .topbar { background: rgba(248, 251, 254, 0.82) !important; }
+
+html.jt-mn.jt-mn-light .icon-btn { background: rgba(255, 255, 255, 0.85) !important; color: #1477c9 !important; }
+
+html.jt-mn.jt-mn-light #aboutLogoBtn { background: linear-gradient(160deg, #3a8cf0, #1aa3d6) !important; color: #ffffff !important; border-color: transparent !important; }
+
+html.jt-mn.jt-mn-light .section,
+html.jt-mn.jt-mn-light #jtDaily,
+html.jt-mn.jt-mn-light .jt-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 252, 0.82)) !important;
+  border-color: rgba(30, 80, 130, 0.13) !important;
+}
+
+html.jt-mn.jt-mn-light .section-icon { background: rgba(11, 143, 208, 0.10) !important; }
+
+html.jt-mn.jt-mn-light .sync-banner {
+  background: linear-gradient(135deg, #2f7fe0, #1aa3d6) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 10px 26px -12px rgba(30, 120, 210, 0.55) !important;
+  color: #ffffff !important;
+}
+
+html.jt-mn.jt-mn-light .field input,
+html.jt-mn.jt-mn-light .field select,
+html.jt-mn.jt-mn-light select,
+html.jt-mn.jt-mn-light input[type="text"],
+html.jt-mn.jt-mn-light input[type="number"],
+html.jt-mn.jt-mn-light input[type="date"],
+html.jt-mn.jt-mn-light input[type="week"],
+html.jt-mn.jt-mn-light input[type="password"],
+html.jt-mn.jt-mn-light input[type="email"],
+html.jt-mn.jt-mn-light textarea {
+  background: #ffffff !important;
+  border-color: rgba(30, 80, 130, 0.18) !important;
+  box-shadow: inset 0 1px 2px rgba(20, 60, 100, 0.06) !important;
+}
+
+html.jt-mn.jt-mn-light input:focus,
+html.jt-mn.jt-mn-light select:focus,
+html.jt-mn.jt-mn-light textarea:focus {
+  border-color: rgba(11, 143, 208, 0.7) !important; box-shadow: 0 0 0 3px rgba(11, 143, 208, 0.14) !important;
+}
+
+html.jt-mn.jt-mn-light input::placeholder { color: #8b9cad !important; }
+
+html.jt-mn.jt-mn-light select option { background: #ffffff; color: #0f1e2c; }
+
+html.jt-mn.jt-mn-light .estimate-result {
+  background: linear-gradient(135deg, rgba(11, 143, 208, 0.09), rgba(95, 224, 214, 0.12)) !important;
+  border-color: rgba(11, 143, 208, 0.38) !important;
+  box-shadow: none !important;
+}
+
+html.jt-mn.jt-mn-light #estResult { color: #0a7fc0 !important; text-shadow: none; }
+
+html.jt-mn.jt-mn-light .reject-box { background: rgba(30, 80, 130, 0.035) !important; }
+
+html.jt-mn.jt-mn-light .btn-outline,
+html.jt-mn.jt-mn-light .btn-ghost,
+html.jt-mn.jt-mn-light .week-complete-btn {
+  background: rgba(47, 134, 232, 0.06) !important; border-color: rgba(47, 134, 232, 0.45) !important; color: #1d6fc4 !important;
+}
+
+html.jt-mn.jt-mn-light .btn-danger { background: rgba(220, 60, 60, 0.06) !important; border-color: rgba(220, 60, 60, 0.45) !important; color: #c53b3b !important; }
+
+html.jt-mn.jt-mn-light #win_estimator button:not(.add-total-btn):not(.btn-primary):not([class*="scan"]) {
+  background: #ffffff !important; border-color: rgba(30, 80, 130, 0.16) !important; color: #0f1e2c !important;
+}
+
+html.jt-mn.jt-mn-light #win_estimator button[id^="scan"] { background: rgba(11, 143, 208, 0.08) !important; color: #0b8fd0 !important; }
+
+html.jt-mn.jt-mn-light .theoretical-output-box,
+html.jt-mn.jt-mn-light .part-timer-display { background: #ffffff !important; }
+
+html.jt-mn.jt-mn-light .scanner-box,
+html.jt-mn.jt-mn-light .userguide-box { background: #ffffff !important; color: #0f1e2c !important; }
+
+html.jt-mn.jt-mn-light .toast-container > * { background: #ffffff !important; color: #0f1e2c !important; }
+
+/* Tab bar & headings */
+html.jt-mn.jt-mn-light #jtTabBar { background: rgba(255, 255, 255, 0.90); box-shadow: 0 12px 30px -12px rgba(20, 60, 100, 0.35); }
+
+html.jt-mn.jt-mn-light #jtTabBar button { color: #6b7f92; }
+
+html.jt-mn.jt-mn-light #jtTabBar button.on { color: #0b8fd0; background: rgba(11, 143, 208, 0.10); text-shadow: none; }
+
+html.jt-mn.jt-mn-light #jtTabBar button.on svg { filter: none; }
+
+/* Daily Target */
+html.jt-mn.jt-mn-light .jt-daily-today .jt-daily-v { color: #0b8fd0; text-shadow: none; }
+
+html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
+
+/* Live Tracking dial */
+html.jt-mn.jt-mn-light .jt-ring-glow { stroke: rgba(11, 143, 208, 0.12); }
+
+html.jt-mn.jt-mn-light .jt-tick-big { stroke: rgba(40, 90, 140, 0.55); }
+
+html.jt-mn.jt-mn-light .jt-tick { stroke: rgba(40, 90, 140, 0.22); }
+
+html.jt-mn.jt-mn-light .jt-ring-track { stroke: rgba(30, 80, 130, 0.12); }
+
+html.jt-mn.jt-mn-light .jt-ring-disc { fill: #f7fafd; stroke: rgba(30, 80, 130, 0.12); }
+
+html.jt-mn.jt-mn-light #jtRingTip { fill: #0b8fd0; }
+
+html.jt-mn.jt-mn-light .jt-dial-clock { color: #0b8fd0; text-shadow: 0 0 16px rgba(11, 143, 208, 0.22); }
+
+html.jt-mn.jt-mn-light .jt-dial-icon { color: #33475b; }
+
+html.jt-mn.jt-mn-light .jt-pill:not(.primary) { background: rgba(47, 134, 232, 0.07); border-color: rgba(47, 134, 232, 0.45); color: #1d6fc4; }
+
+html.jt-mn.jt-mn-light .jt-stat { background: #ffffff; }
+
+html.jt-mn.jt-mn-light .jt-act { background: rgba(47, 134, 232, 0.06); border-color: rgba(47, 134, 232, 0.45); color: #1d6fc4; }
+
+html.jt-mn.jt-mn-light .jt-act.warn { background: rgba(220, 60, 60, 0.06); border-color: rgba(220, 60, 60, 0.45); color: #c53b3b; }
+
+/* Presets */
+html.jt-mn.jt-mn-light .jt-icon-btn { background: #ffffff; color: #33475b; }
+
+html.jt-mn.jt-mn-light .jt-icon-btn.danger.armed { background: rgba(220, 60, 60, 0.12); border-color: rgba(220, 60, 60, 0.6); color: #c53b3b; }
+
+html.jt-mn.jt-mn-light #jtToast { background: #ffffff; color: #0f1e2c; border-color: rgba(11, 143, 208, 0.35); }
+/* Midnight: glows and its own gradients */
+html.jt-mn .jt-g1 { stop-color: #3a7bf0; }
+html.jt-mn .jt-g2 { stop-color: #5fe0d6; }
+html.jt-mn #jtGaugeDot { fill: #5fe0d6; }
+html.jt-mn #jtGaugeArc { filter: drop-shadow(0 0 5px rgba(92, 208, 255, 0.55)); }
+html.jt-mn .jt-r1 { stop-color: #5fe0d6; }
+html.jt-mn .jt-r2 { stop-color: #3fb2f2; }
+html.jt-mn .jt-r3 { stop-color: #3a7bf0; }
+html.jt-mn #jtRingArc { filter: drop-shadow(0 0 8px rgba(92, 208, 255, 0.7)); }
+html.jt-mn .jt-ring-glow { stroke: rgba(92, 208, 255, 0.10); filter: blur(6px); }
+html.jt-mn .jt-tick-big { stroke: rgba(170, 215, 245, 0.65); }
+html.jt-mn .jt-tick { stroke: rgba(140, 180, 215, 0.28); }
+html.jt-mn .jt-ring-track { stroke: rgba(90, 150, 200, 0.20); }
+html.jt-mn .jt-ring-disc { fill: url(#jtDiscGrad); stroke: rgba(120, 175, 220, 0.18); }
+html.jt-mn #jtRingTip { fill: #bff3ff; filter: drop-shadow(0 0 6px #5cd0ff); }
+html.jt-mn .jt-dial-icon { color: #cfe9ff; }
+html.jt-mn .jt-dial-clock { text-shadow: 0 0 22px rgba(92, 208, 255, 0.55); }
+html.jt-mn .jt-gauge-track { stroke: rgba(140, 180, 215, 0.18); }
+html.jt-mn .btn.jt-pill:not(.btn-primary) { background: rgba(59, 156, 245, 0.10) !important; border: 1px solid rgba(92, 208, 255, 0.45) !important; color: #a9e4ff !important; }
+html.jt-mn .btn.jt-pill.btn-primary { background: linear-gradient(90deg, #3a7bf0, #3fb2f2) !important; }
+html.jt-mn .btn.jt-act.warn { background: rgba(255, 107, 107, 0.08) !important; border: 1px solid rgba(255, 107, 107, 0.5) !important; color: #ff9393 !important; }
+html.jt-mn #jtTabBar { background: rgba(12, 22, 34, 0.86); }
+html.jt-mn .jt-stat { background: rgba(255, 255, 255, 0.04); }
+html.jt-mn .jt-icon-btn { background: rgba(255, 255, 255, 0.04); }
+html.jt-mn .jt-icon-btn.danger.armed { background: rgba(255, 107, 107, 0.2); border-color: rgba(255, 107, 107, 0.7); color: #ffb0b0; }
+html.jt-mn #jtToast { background: rgba(18, 32, 48, 0.96); color: #e8f1f8; border-color: rgba(92, 208, 255, 0.35); }
+html.jt-mn.jt-mn-light .btn.jt-pill:not(.btn-primary) { background: rgba(47, 134, 232, 0.07) !important; border-color: rgba(47, 134, 232, 0.45) !important; color: #1d6fc4 !important; }
+html.jt-mn.jt-mn-light .btn.jt-act.warn { background: rgba(220, 60, 60, 0.06) !important; border-color: rgba(220, 60, 60, 0.45) !important; color: #c53b3b !important; }
+html.jt-mn.jt-mn-light .jt-dial-icon { color: #33475b; }
+html.jt-mn.jt-mn-light .jt-ring-glow { stroke: rgba(11, 143, 208, 0.12); }
+html.jt-mn.jt-mn-light .jt-ring-disc { fill: #f7fafd; }
+html.jt-mn.jt-mn-light #jtRingTip { fill: #0b8fd0; filter: none; }
+html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }

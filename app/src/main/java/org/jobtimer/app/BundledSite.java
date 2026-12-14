@@ -66,7 +66,7 @@ final class BundledSite {
     }
 
     /*
-     * App-only additions (Midnight theme, tab bar, Live Tracking dial, Presets screen) are layered on
+     * App-only additions (tab layout for every theme, Midnight theme, Live Tracking dial, Presets screen) are layered on
      * top of the shared index.html when it is served, so the file stays identical to the website's.
      */
     static final String HEAD_INJECT =
@@ -74,10 +74,10 @@ final class BundledSite {
             + "if(!localStorage.getItem(F)){localStorage.setItem(K,'midnight');localStorage.setItem(F,'1');}"
             + "if(localStorage.getItem(K)==='midnight')document.documentElement.classList.add('jt-mn');"
             + "if(localStorage.getItem('jt_midnight_mode_v1')==='light')document.documentElement.classList.add('jt-mn-light');"
-            + "document.documentElement.setAttribute('data-jt-tab','estimator');"
+            + "document.documentElement.classList.add('jt-tabs');document.documentElement.setAttribute('data-jt-tab','estimator');"
             + "}catch(e){}})();</script>\n"
-            + "<link rel=\"stylesheet\" href=\"/__app/app/midnight.css\">\n";
-    static final String BODY_INJECT = "<script src=\"/__app/app/midnight.js\"></script>\n";
+            + "<link rel=\"stylesheet\" href=\"/__app/app/app.css\">\n";
+    static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n";
 
     private static WebResourceResponse page(Context ctx) {
         try (InputStream in = ctx.getAssets().open("www/index.html")) {
