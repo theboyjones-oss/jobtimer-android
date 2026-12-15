@@ -1,0 +1,271 @@
+/* =====================================================================
+   JobTimer Android — designer themes (app only)
+   Aurora Glass · Carbon Neon · Liquid Chrome · Ember · Arctic Bento
+
+   html.jt-app is on for all five; html.jt-th-<name> picks the theme.
+   1. Shared component layer, driven entirely by the --jt-* settings.
+   2. Each theme's settings + a few signature touches.
+   ===================================================================== */
+
+/* ---------- 1. Shared layer ---------- */
+html.jt-app body, html.jt-app body.dark {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--jt-page) !important;
+  background-attachment: fixed !important;
+  background-color: var(--jt-page-solid) !important; /* the app reads this for the status bar */
+}
+html.jt-app #themeToggle { display: none !important; }   /* these themes have one look each */
+
+html.jt-app .topbar { background: var(--jt-topbar) !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.jt-app .brand-text h1, html.jt-app .brand-text .brand-title { font-family: var(--jt-display) !important; color: var(--ink) !important; }
+html.jt-app #dateTime { color: var(--muted) !important; }
+html.jt-app .icon-btn { background: var(--jt-chip-bg) !important; border: 1px solid var(--line) !important; color: var(--jt-cyan) !important; box-shadow: none !important; border-radius: 14px !important; }
+html.jt-app #aboutLogoBtn { background: var(--jt-btn) !important; color: var(--jt-btn-ink) !important; border: 0 !important; box-shadow: none !important; }
+
+html.jt-app .section {
+  background: var(--jt-card) !important;
+  border: var(--jt-card-border) !important;
+  border-radius: var(--jt-radius) !important;
+  box-shadow: var(--jt-card-shadow) !important;
+  -webkit-backdrop-filter: var(--jt-blur); backdrop-filter: var(--jt-blur);
+  color: var(--ink);
+}
+html.jt-app .section-head h2 { font-family: var(--jt-display) !important; color: var(--ink) !important; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12.5px !important; }
+html.jt-app .section-icon { background: var(--jt-chip-bg) !important; color: var(--jt-cyan) !important; border: 1px solid var(--line) !important; border-radius: 9px !important; }
+html.jt-app .section.collapsible.collapsed { padding-top: 14px !important; padding-bottom: 14px !important; }
+html.jt-app .section.collapsible.collapsed > .section-head { margin-bottom: 0 !important; }
+
+html.jt-app .sync-banner, html.jt-app .sync-banner * { color: var(--jt-sync-ink) !important; }
+html.jt-app .sync-banner [class*="icon"], html.jt-app .sync-banner > span:first-child { background: var(--jt-chip-bg) !important; }
+html.jt-app .sync-banner { background: var(--jt-sync) !important; border: var(--jt-card-border) !important; border-radius: var(--jt-radius) !important; color: var(--jt-sync-ink) !important; box-shadow: var(--jt-card-shadow) !important; }
+
+html.jt-app .field label, html.jt-app .estimator-fields label { color: var(--muted) !important; font-family: var(--sans) !important; }
+html.jt-app .field input, html.jt-app .field select, html.jt-app select, html.jt-app input[type="text"], html.jt-app input[type="number"],
+html.jt-app input[type="date"], html.jt-app input[type="week"], html.jt-app input[type="password"], html.jt-app input[type="email"], html.jt-app textarea {
+  background: var(--jt-field) !important; border: var(--jt-field-border) !important; color: var(--ink) !important;
+  border-radius: 14px !important; box-shadow: var(--jt-field-shadow) !important;
+}
+html.jt-app input:focus, html.jt-app select:focus, html.jt-app textarea:focus { outline: none !important; box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25) !important; }
+html.jt-app input::placeholder { color: var(--muted) !important; opacity: 0.75; }
+html.jt-app select option { background: var(--jt-page-solid); color: var(--ink); }
+
+html.jt-app .estimate-result { background: var(--jt-total-bg) !important; border: 1px solid rgba(var(--accent-rgb), 0.35) !important; box-shadow: none !important; border-radius: 16px !important; }
+html.jt-app #estResult { color: var(--jt-cyan) !important; text-shadow: var(--jt-glow); }
+html.jt-app .reject-box { background: var(--jt-chip-bg) !important; border: 1px solid var(--line) !important; border-radius: 16px !important; }
+
+html.jt-app .btn { border-radius: 16px !important; font-family: var(--jt-display) !important; }
+html.jt-app .btn-primary, html.jt-app .add-total-btn {
+  background: var(--jt-btn) !important; color: var(--jt-btn-ink) !important; border: 0 !important;
+  box-shadow: var(--jt-btn-shadow) !important; text-shadow: none !important;
+}
+html.jt-app .btn-outline, html.jt-app .btn-ghost, html.jt-app .week-complete-btn {
+  background: var(--jt-outline-bg) !important; border: 1px solid var(--jt-outline-line) !important; color: var(--jt-outline-ink) !important; box-shadow: none !important;
+}
+html.jt-app .btn-danger { background: var(--jt-chip-bg) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; box-shadow: none !important; }
+html.jt-app #win_estimator button:not(.add-total-btn):not(.btn-primary):not([id^="scan"]) { background: var(--jt-chip-bg) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; box-shadow: none !important; }
+html.jt-app #win_estimator button[id^="scan"] { background: rgba(var(--accent-rgb), 0.12) !important; color: var(--jt-cyan) !important; border-color: var(--line) !important; }
+html.jt-app .scanner-box, html.jt-app .userguide-box { background: var(--jt-page-solid) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+html.jt-app .toast-container > * { background: var(--jt-page-solid) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+
+/* tab bar */
+html.jt-app #jtTabBar { background: var(--jt-tab) !important; border: var(--jt-tab-border) !important; border-radius: var(--jt-tab-radius) !important; box-shadow: var(--jt-card-shadow) !important; }
+html.jt-app #jtTabBar button { color: var(--jt-tab-ink) !important; font-family: var(--sans) !important; }
+html.jt-app #jtTabBar button.on { color: var(--jt-tab-on-ink) !important; background: var(--jt-tab-on) !important; text-shadow: none; }
+html.jt-app #jtTabHeading { font-family: var(--jt-display) !important; }
+
+/* Daily Target, dial, stats, presets */
+html.jt-app .jt-daily-v, html.jt-app .jt-gauge-pct, html.jt-app .jt-dial-clock, html.jt-app .jt-stat-v, html.jt-app .jt-preset-hrs { font-family: var(--jt-num) !important; }
+html.jt-app .jt-daily-today .jt-daily-v { color: var(--jt-cyan) !important; text-shadow: var(--jt-glow) !important; }
+html.jt-app .jt-gauge-track { stroke: var(--jt-track); }
+html.jt-app .jt-g1 { stop-color: var(--jt-r1); }
+html.jt-app .jt-g2 { stop-color: var(--jt-r3); }
+html.jt-app #jtGaugeDot { fill: var(--jt-r3); }
+html.jt-app .jt-r1 { stop-color: var(--jt-r1); }
+html.jt-app .jt-r2 { stop-color: var(--jt-r2); }
+html.jt-app .jt-r3 { stop-color: var(--jt-r3); }
+html.jt-app .jt-ring-glow { stroke: rgba(var(--accent-rgb), 0.14); filter: blur(6px); }
+html.jt-app .jt-tick-big { stroke: rgba(var(--ink-rgb), 0.5); }
+html.jt-app .jt-tick { stroke: rgba(var(--ink-rgb), 0.18); }
+html.jt-app .jt-ring-track { stroke: var(--jt-track); }
+html.jt-app .jt-ring-disc { fill: var(--jt-disc); stroke: var(--line); }
+html.jt-app #jtRingTip { fill: var(--jt-cyan); }
+html.jt-app #jtRingArc, html.jt-app #jtGaugeArc { filter: var(--jt-arc-glow); }
+html.jt-app .jt-dial-clock { color: var(--jt-cyan) !important; text-shadow: var(--jt-glow) !important; }
+html.jt-app .btn.jt-act.warn { background: transparent !important; color: var(--red) !important; border: 1px solid var(--red) !important; }
+html.jt-app .jt-stat, html.jt-app .jt-icon-btn { background: var(--jt-chip-bg) !important; border: 1px solid var(--line) !important; }
+html.jt-app .jt-preset-hrs { color: var(--jt-cyan) !important; }
+html.jt-app #jtToast { background: var(--jt-page-solid); color: var(--ink); border-color: var(--line); }
+
+/* ---------- 2. The themes ---------- */
+
+/* 1 · AURORA GLASS — frosted glass over purple / teal / pink light */
+html.jt-th-aurora body, html.jt-th-aurora body.dark {
+  --bg: #0b0820; --panel: rgba(255, 255, 255, 0.10); --panel-raised: rgba(255, 255, 255, 0.08); --panel-sunken: rgba(10, 6, 30, 0.45);
+  --line: rgba(255, 255, 255, 0.20); --line-strong: rgba(255, 255, 255, 0.32);
+  --ink: #ffffff; --ink-soft: #e4ddff; --muted: #b7acd9; --ink-rgb: 255, 255, 255;
+  --amber: #9b7bff; --amber-deep: #6d4fe0; --amber-ink: #120a2e; --teal: #7cf5e1; --accent-rgb: 124, 245, 225;
+  --red: #ff7eb6; --warn: #ffb36b; --warn-ink: #1a0e0b; --warn-deep: #d9822b;
+  --sans: 'Sora', sans-serif; --mono: 'JetBrains Mono', monospace;
+  --jt-display: 'Sora', sans-serif; --jt-num: 'JetBrains Mono', monospace;
+  --jt-page-solid: #0b0820;
+  --jt-page: radial-gradient(60% 40% at 0% 0%, rgba(124, 92, 255, 0.75), transparent 70%), radial-gradient(55% 40% at 100% 30%, rgba(0, 224, 200, 0.55), transparent 70%), radial-gradient(60% 40% at 10% 95%, rgba(255, 70, 170, 0.45), transparent 70%), #0b0820;
+  --jt-topbar: rgba(11, 8, 32, 0.55);
+  --jt-card: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+  --jt-card-border: 1px solid rgba(255, 255, 255, 0.26);
+  --jt-card-shadow: 0 20px 50px -24px rgba(80, 40, 200, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --jt-radius: 26px; --jt-blur: blur(18px);
+  --jt-chip-bg: rgba(255, 255, 255, 0.10);
+  --jt-field: rgba(10, 6, 30, 0.45); --jt-field-border: 1px solid rgba(255, 255, 255, 0.16); --jt-field-shadow: none;
+  --jt-total-bg: linear-gradient(90deg, rgba(124, 245, 225, 0.16), rgba(155, 123, 255, 0.18));
+  --jt-cyan: #9ff8ea; --jt-glow: 0 0 22px rgba(124, 245, 225, 0.75);
+  --jt-btn: linear-gradient(90deg, #7cf5e1, #b39bff 55%, #ff8fca); --jt-btn-ink: #120a2e; --jt-btn-shadow: 0 12px 30px -10px rgba(179, 155, 255, 0.9);
+  --jt-outline-bg: rgba(255, 255, 255, 0.08); --jt-outline-line: rgba(255, 255, 255, 0.35); --jt-outline-ink: #ffffff;
+  --jt-sync: linear-gradient(135deg, rgba(155, 123, 255, 0.45), rgba(0, 224, 200, 0.30)); --jt-sync-ink: #ffffff;
+  --jt-tab: rgba(20, 14, 50, 0.55); --jt-tab-border: 1px solid rgba(255, 255, 255, 0.22); --jt-tab-radius: 26px;
+  --jt-tab-ink: rgba(255, 255, 255, 0.66); --jt-tab-on: rgba(255, 255, 255, 0.16); --jt-tab-on-ink: #ffffff;
+  --jt-track: rgba(255, 255, 255, 0.14); --jt-disc: rgba(10, 6, 30, 0.55);
+  --jt-r1: #7cf5e1; --jt-r2: #9b7bff; --jt-r3: #ff5fb4; --jt-arc-glow: drop-shadow(0 0 8px rgba(155, 123, 255, 0.7));
+  color-scheme: dark;
+}
+
+/* 2 · CARBON NEON — OLED black, electric lime, dashboard numerals */
+html.jt-th-carbon body, html.jt-th-carbon body.dark {
+  --bg: #000000; --panel: #0b0b0b; --panel-raised: #121212; --panel-sunken: #050505;
+  --line: #262626; --line-strong: #3a3a3a;
+  --ink: #f2f2f2; --ink-soft: #d0d0d0; --muted: #9a9a9a; --ink-rgb: 242, 242, 242;
+  --amber: #c6ff3d; --amber-deep: #9ccc1f; --amber-ink: #000000; --teal: #c6ff3d; --accent-rgb: 198, 255, 61;
+  --red: #ff5c5c; --warn: #ffb020; --warn-ink: #000; --warn-deep: #c78500;
+  --sans: 'Space Grotesk', sans-serif; --mono: 'JetBrains Mono', monospace;
+  --jt-display: 'Space Grotesk', sans-serif; --jt-num: 'JetBrains Mono', monospace;
+  --jt-page-solid: #000000;
+  --jt-page: linear-gradient(rgba(198, 255, 61, 0.05) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(90deg, rgba(198, 255, 61, 0.05) 1px, transparent 1px) 0 0 / 26px 26px, #000000;
+  --jt-topbar: rgba(0, 0, 0, 0.85);
+  --jt-card: #0b0b0b; --jt-card-border: 1px solid #262626; --jt-card-shadow: none;
+  --jt-radius: 22px; --jt-blur: none;
+  --jt-chip-bg: #121212;
+  --jt-field: #050505; --jt-field-border: 1px solid #2c2c2c; --jt-field-shadow: none;
+  --jt-total-bg: #050505;
+  --jt-cyan: #c6ff3d; --jt-glow: 0 0 24px rgba(198, 255, 61, 0.55);
+  --jt-btn: #c6ff3d; --jt-btn-ink: #000000; --jt-btn-shadow: 0 0 28px rgba(198, 255, 61, 0.45);
+  --jt-outline-bg: transparent; --jt-outline-line: #3a3a3a; --jt-outline-ink: #f2f2f2;
+  --jt-sync: #0b0b0b; --jt-sync-ink: #f2f2f2;
+  --jt-tab: #000000; --jt-tab-border: 1px solid #262626; --jt-tab-radius: 22px;
+  --jt-tab-ink: #8a8a8a; --jt-tab-on: rgba(198, 255, 61, 0.10); --jt-tab-on-ink: #c6ff3d;
+  --jt-track: #1f1f1f; --jt-disc: #050505;
+  --jt-r1: #c6ff3d; --jt-r2: #c6ff3d; --jt-r3: #e8ff9e; --jt-arc-glow: drop-shadow(0 0 8px rgba(198, 255, 61, 0.7));
+  color-scheme: dark;
+}
+html.jt-th-carbon .section-head h2, html.jt-th-carbon #jtTabBar button, html.jt-th-carbon .btn { letter-spacing: 0.08em; }
+html.jt-th-carbon .jt-daily-today .jt-daily-v { font-size: 30px !important; }
+
+/* 3 · LIQUID CHROME — polished silver, holographic edges, gunmetal buttons */
+html.jt-th-chrome body, html.jt-th-chrome body.dark {
+  --bg: #e6ebf0; --panel: rgba(255, 255, 255, 0.70); --panel-raised: #ffffff; --panel-sunken: #e1e7ee;
+  --line: rgba(60, 80, 100, 0.16); --line-strong: rgba(60, 80, 100, 0.28);
+  --ink: #18222e; --ink-soft: #3a4a5c; --muted: #566476; --ink-rgb: 24, 34, 46;
+  --amber: #2c3a4b; --amber-deep: #0d1620; --amber-ink: #ffffff; --teal: #5aa9d6; --accent-rgb: 90, 140, 200;
+  --red: #c0392b; --warn: #e67e22; --warn-ink: #fff; --warn-deep: #b8601a;
+  --sans: 'Manrope', sans-serif; --mono: 'JetBrains Mono', monospace;
+  --jt-display: 'Manrope', sans-serif; --jt-num: 'JetBrains Mono', monospace;
+  --jt-page-solid: #e6ebf0;
+  --jt-page: linear-gradient(160deg, #f4f6f9 0%, #dde3ea 55%, #c9d1db 100%);
+  --jt-topbar: rgba(244, 246, 249, 0.82);
+  --jt-card: linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(230, 235, 240, 0.85));
+  --jt-card-border: 1px solid rgba(255, 255, 255, 0.95);
+  --jt-card-shadow: 0 18px 40px -18px rgba(30, 45, 60, 0.45), inset 0 1px 0 #ffffff;
+  --jt-radius: 28px; --jt-blur: blur(10px);
+  --jt-chip-bg: linear-gradient(180deg, #ffffff, #e6ebf0);
+  --jt-field: linear-gradient(180deg, #e9edf2, #ffffff); --jt-field-border: 1px solid rgba(255, 255, 255, 0.9); --jt-field-shadow: inset 0 2px 4px rgba(30, 45, 60, 0.14);
+  --jt-total-bg: linear-gradient(90deg, rgba(255, 214, 245, 0.55), rgba(196, 241, 255, 0.55), rgba(217, 255, 224, 0.55));
+  --jt-cyan: #18222e; --jt-glow: none;
+  --jt-btn: linear-gradient(180deg, #4a5a6e 0%, #18222e 55%, #2c3a4b 100%); --jt-btn-ink: #ffffff;
+  --jt-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 12px 26px -10px rgba(13, 22, 32, 0.8);
+  --jt-outline-bg: linear-gradient(180deg, #ffffff, #e6ebf0); --jt-outline-line: rgba(60, 80, 100, 0.25); --jt-outline-ink: #18222e;
+  --jt-sync: linear-gradient(135deg, #ffffff, #dfe5ec); --jt-sync-ink: #18222e;
+  --jt-tab: linear-gradient(180deg, #ffffff, #dfe5ec); --jt-tab-border: 1px solid #ffffff; --jt-tab-radius: 34px;
+  --jt-tab-ink: #566476; --jt-tab-on: linear-gradient(180deg, #4a5a6e, #18222e); --jt-tab-on-ink: #ffffff;
+  --jt-track: #dfe4ea; --jt-disc: #f7f9fb;
+  --jt-r1: #ff9ad5; --jt-r2: #8fdcff; --jt-r3: #b6ffb0; --jt-arc-glow: none;
+  color-scheme: light;
+}
+html.jt-th-chrome .section { position: relative; }
+html.jt-th-chrome #jtDaily { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 4px rgba(174, 184, 196, 0.6), 0 18px 40px -18px rgba(30, 45, 60, 0.45) !important; }
+
+/* 4 · EMBER — charcoal, molten orange-to-magenta */
+html.jt-th-ember body, html.jt-th-ember body.dark {
+  --bg: #120a08; --panel: rgba(255, 240, 230, 0.06); --panel-raised: rgba(255, 240, 230, 0.07); --panel-sunken: rgba(0, 0, 0, 0.35);
+  --line: rgba(255, 220, 200, 0.14); --line-strong: rgba(255, 220, 200, 0.26);
+  --ink: #fff4ea; --ink-soft: #f0dccd; --muted: #c9ab98; --ink-rgb: 255, 244, 234;
+  --amber: #ff7a2f; --amber-deep: #d9561a; --amber-ink: #1a0e0b; --teal: #ffd166; --accent-rgb: 255, 122, 47;
+  --red: #ff4f8b; --warn: #ffd166; --warn-ink: #1a0e0b; --warn-deep: #d9a53a;
+  --sans: 'Outfit', sans-serif; --mono: 'JetBrains Mono', monospace;
+  --jt-display: 'Outfit', sans-serif; --jt-num: 'JetBrains Mono', monospace;
+  --jt-page-solid: #120a08;
+  --jt-page: radial-gradient(120% 60% at 50% 0%, #3a1a10 0%, #1a0e0b 50%, #0e0908 100%);
+  --jt-topbar: rgba(18, 10, 8, 0.8);
+  --jt-card: linear-gradient(180deg, rgba(255, 240, 230, 0.08), rgba(255, 240, 230, 0.03));
+  --jt-card-border: 1px solid rgba(255, 220, 200, 0.14);
+  --jt-card-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.9);
+  --jt-radius: 26px; --jt-blur: blur(12px);
+  --jt-chip-bg: rgba(255, 240, 230, 0.06);
+  --jt-field: rgba(0, 0, 0, 0.35); --jt-field-border: 1px solid rgba(255, 220, 200, 0.10); --jt-field-shadow: none;
+  --jt-total-bg: linear-gradient(90deg, rgba(255, 209, 102, 0.12), rgba(255, 46, 136, 0.12));
+  --jt-cyan: #ffb36b; --jt-glow: 0 0 26px rgba(255, 122, 47, 0.6);
+  --jt-btn: linear-gradient(90deg, #ffd166, #ff7a2f 55%, #ff2e88); --jt-btn-ink: #1a0e0b; --jt-btn-shadow: 0 10px 28px -8px rgba(255, 90, 60, 0.85);
+  --jt-outline-bg: rgba(255, 138, 61, 0.08); --jt-outline-line: rgba(255, 138, 61, 0.45); --jt-outline-ink: #ffc59a;
+  --jt-sync: linear-gradient(135deg, rgba(255, 122, 47, 0.30), rgba(255, 46, 136, 0.22)); --jt-sync-ink: #fff4ea;
+  --jt-tab: rgba(30, 18, 14, 0.92); --jt-tab-border: 1px solid rgba(255, 220, 200, 0.12); --jt-tab-radius: 24px;
+  --jt-tab-ink: #b09484; --jt-tab-on: rgba(255, 138, 61, 0.14); --jt-tab-on-ink: #ff9d57;
+  --jt-track: rgba(255, 220, 200, 0.09); --jt-disc: rgba(14, 9, 8, 0.85);
+  --jt-r1: #ffd166; --jt-r2: #ff7a2f; --jt-r3: #ff2e88; --jt-arc-glow: drop-shadow(0 0 10px rgba(255, 110, 50, 0.7));
+  color-scheme: dark;
+}
+
+/* 5 · ARCTIC BENTO — bright tiles, electric blue, navy tab bar */
+html.jt-th-bento body, html.jt-th-bento body.dark {
+  --bg: #eef1f6; --panel: #ffffff; --panel-raised: #f4f6fa; --panel-sunken: #e6eaf2;
+  --line: #e1e6ef; --line-strong: #c9d1df;
+  --ink: #0c1222; --ink-soft: #2b3448; --muted: #5a6478; --ink-rgb: 12, 18, 34;
+  --amber: #2f5bff; --amber-deep: #1736d6; --amber-ink: #ffffff; --teal: #d9ff5b; --accent-rgb: 47, 91, 255;
+  --red: #e5484d; --warn: #ff9f1a; --warn-ink: #fff; --warn-deep: #c77a10;
+  --sans: 'Inter Tight', sans-serif; --mono: 'JetBrains Mono', monospace;
+  --jt-display: 'Inter Tight', sans-serif; --jt-num: 'JetBrains Mono', monospace;
+  --jt-page-solid: #eef1f6;
+  --jt-page: #eef1f6;
+  --jt-topbar: rgba(238, 241, 246, 0.9);
+  --jt-card: #ffffff; --jt-card-border: 0 solid transparent; --jt-card-shadow: 0 1px 2px rgba(12, 18, 34, 0.05);
+  --jt-radius: 24px; --jt-blur: none;
+  --jt-chip-bg: #eef1f6;
+  --jt-field: #eef1f6; --jt-field-border: 1px solid transparent; --jt-field-shadow: none;
+  --jt-total-bg: #0c1222;
+  --jt-cyan: #2443e8; --jt-glow: none;
+  --jt-btn: #2f5bff; --jt-btn-ink: #ffffff; --jt-btn-shadow: 0 10px 22px -8px rgba(47, 91, 255, 0.9);
+  --jt-outline-bg: #ffffff; --jt-outline-line: #c9d1df; --jt-outline-ink: #0c1222;
+  --jt-sync: #ffffff; --jt-sync-ink: #0c1222;
+  --jt-sync-line: #e1e6ef;
+  --jt-tab: #0c1222; --jt-tab-border: 0 solid transparent; --jt-tab-radius: 22px;
+  --jt-tab-ink: #a9b3c7; --jt-tab-on: #2f5bff; --jt-tab-on-ink: #ffffff;
+  --jt-track: #e1e6ef; --jt-disc: #f4f6fa;
+  --jt-r1: #6b8bff; --jt-r2: #2f5bff; --jt-r3: #4c1fd1; --jt-arc-glow: none;
+  color-scheme: light;
+}
+html.jt-th-bento .brand-text h1, html.jt-th-bento .brand-text .brand-title { font-weight: 900 !important; letter-spacing: -0.03em; }
+/* the dark total tile */
+html.jt-th-bento .estimate-result { border: 0 !important; }
+html.jt-th-bento .estimate-result, html.jt-th-bento .estimate-result * { color: #a9b3c7; }
+html.jt-th-bento #estResult { color: #ffffff !important; }
+/* the blue "Today" tile */
+html.jt-th-bento #jtDaily { background: linear-gradient(135deg, #2f5bff, #1736d6 60%, #4c1fd1) !important; box-shadow: 0 18px 34px -16px rgba(36, 67, 232, 0.8) !important; }
+html.jt-th-bento #jtDaily, html.jt-th-bento #jtDaily .jt-cardhead, html.jt-th-bento #jtDaily .jt-daily-v,
+html.jt-th-bento #jtDaily .jt-gauge-pct, html.jt-th-bento #jtDaily .jt-daily-today .jt-daily-v { color: #ffffff !important; }
+html.jt-th-bento #jtDaily .jt-daily-k, html.jt-th-bento #jtDaily small { color: rgba(255, 255, 255, 0.78) !important; }
+html.jt-th-bento #jtDaily .jt-cardhead svg { color: #d9ff5b; }
+html.jt-th-bento #jtDaily .jt-gauge-track { stroke: rgba(255, 255, 255, 0.22); }
+html.jt-th-bento #jtDaily .jt-g1, html.jt-th-bento #jtDaily .jt-g2 { stop-color: #ffffff; }
+html.jt-th-bento #jtDaily #jtGaugeDot { fill: #d9ff5b; }
+html.jt-th-bento .btn.jt-act.warn { border-color: #f3c2c4 !important; }
+
+/* icon buttons (help, sync…) use the theme accent */
+html.jt-app .icon-btn svg { stroke: var(--jt-cyan) !important; }
+html.jt-th-bento .icon-btn svg, html.jt-th-chrome .icon-btn svg { stroke: var(--ink-soft) !important; }

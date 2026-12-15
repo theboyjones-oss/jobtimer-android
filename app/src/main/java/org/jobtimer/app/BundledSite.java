@@ -73,10 +73,13 @@ final class BundledSite {
             "<script>(function(){try{var K='jobtimer_ui_style_v1',F='jt_midnight_default_v1';"
             + "if(!localStorage.getItem(F)){localStorage.setItem(K,'midnight');localStorage.setItem(F,'1');}"
             + "if(localStorage.getItem(K)==='midnight')document.documentElement.classList.add('jt-mn');"
+            + "var D=['aurora','carbon','chrome','ember','bento'],u=localStorage.getItem(K);"
+            + "if(D.indexOf(u)>=0){document.documentElement.classList.add('jt-app');document.documentElement.classList.add('jt-th-'+u);}"
             + "if(localStorage.getItem('jt_midnight_mode_v1')==='light')document.documentElement.classList.add('jt-mn-light');"
             + "document.documentElement.classList.add('jt-tabs');document.documentElement.setAttribute('data-jt-tab','estimator');"
             + "}catch(e){}})();</script>\n"
-            + "<link rel=\"stylesheet\" href=\"/__app/app/app.css\">\n";
+            + "<link rel=\"stylesheet\" href=\"/__app/app/app.css\">\n"
+            + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n";
     static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n";
 
     private static WebResourceResponse page(Context ctx) {

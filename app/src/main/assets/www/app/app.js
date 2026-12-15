@@ -49,18 +49,35 @@
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'
   };
 
-  /* ---------------- 1. Theme option ---------------- */
+  /* ---------------- 1. App themes in the picker ----------------
+     Midnight (dark/light) and five designer themes, all app only. */
+  var DESIGNER = ['aurora', 'carbon', 'chrome', 'ember', 'bento'];
+  var APP_THEMES = [
+    ['midnight', 'Midnight'], ['aurora', 'Aurora Glass'], ['carbon', 'Carbon Neon'],
+    ['chrome', 'Liquid Chrome'], ['ember', 'Ember'], ['bento', 'Arctic Bento']
+  ];
   var uiSelect = $('uiStyleSelect');
   if (uiSelect && !uiSelect.querySelector('option[value="midnight"]')) {
-    var opt = document.createElement('option');
-    opt.value = 'midnight'; opt.textContent = 'Midnight';
-    uiSelect.insertBefore(opt, uiSelect.firstChild);
+    var grp = document.createElement('optgroup');
+    grp.label = 'App themes';
+    APP_THEMES.forEach(function (t) { var o = document.createElement('option'); o.value = t[0]; o.textContent = t[1]; grp.appendChild(o); });
+    uiSelect.insertBefore(grp, uiSelect.firstChild);
   }
-  if (uiSelect && isOn()) uiSelect.value = 'midnight';
+  function applyAppTheme(value) {
+    var designer = DESIGNER.indexOf(value) >= 0;
+    H.classList.toggle('jt-mn', value === 'midnight');
+    H.classList.toggle('jt-app', designer);
+    DESIGNER.forEach(function (d) { H.classList.toggle('jt-th-' + d, value === d); });
+    // designer themes have one look each: the page's own dark mode is switched off while they're on
+    var pageDark = store('jobtimer_theme_v1') === 'dark';
+    document.body.classList.toggle('dark', !designer && value !== 'midnight' ? pageDark : (value === 'midnight' ? document.body.classList.contains('dark') : false));
+  }
+  var storedUi = store(UI_KEY) || 'work';
+  if (uiSelect && APP_THEMES.some(function (t) { return t[0] === storedUi; })) uiSelect.value = storedUi;
+  applyAppTheme(uiSelect ? uiSelect.value : storedUi);
   if (uiSelect) uiSelect.addEventListener('change', function () {
-    var on = uiSelect.value === 'midnight';
-    H.classList.toggle('jt-mn', on);
-    setMidnightMode(store(MODE_KEY) === 'light' ? 'light' : 'dark');
+    applyAppTheme(uiSelect.value);
+    if (uiSelect.value === 'midnight') setMidnightMode(store(MODE_KEY) === 'light' ? 'light' : 'dark');
     refreshAll();
   });
 
@@ -385,7 +402,7 @@
   var UG_NOTES = {
     'ug-stopwatch': '<strong>In the app:</strong> the stopwatch is on the <strong>Timer</strong> tab as the Live Tracking dial (section 12).',
     'ug-gauge': '<strong>In the app:</strong> the bottom dial is replaced by the <strong>Daily Target</strong> card at the top of the Estimator tab. Tap it for today\'s progress. Weekly progress is on the <strong>Analytics</strong> tab under Weekly Hours.',
-    'ug-themes': '<strong>In the app:</strong> the theme picker is at the bottom of the <strong>Analytics</strong> tab. There\'s an extra <strong>Midnight</strong> theme, which is the app\'s default (section 14). Every theme uses the bottom-tab layout.',
+    'ug-themes': '<strong>In the app:</strong> the theme picker is at the bottom of the <strong>Analytics</strong> tab. Six extra app themes are listed under <em>App themes</em>: Midnight (the app\'s default), Aurora Glass, Carbon Neon, Liquid Chrome, Ember and Arctic Bento (section 14). Every theme uses the bottom-tab layout.',
     'ug-cloud': '<strong>In the app:</strong> <em>Continue with Google</em> opens your phone\'s own Google account picker (section 16).'
   };
   var UG_NEW =
@@ -407,10 +424,17 @@
       '<li><strong>✎</strong> loads it and starts editing on the Estimator tab. Change the details and tap Update.</li>' +
       '<li><strong>✕</strong>, then <strong>Delete?</strong>, removes it (two taps, so nothing is deleted by accident).</li>' +
       '<li><strong>+ Save current job as preset</strong> saves what\'s in Job Details. It needs a job title or job number.</li></ul>') +
-    ugCard('ug-app-midnight', 'moon', '14. Midnight Theme (Dark &amp; Light)',
-      '<p>A dark glass theme made for the app, and selected by default.</p>' +
-      '<ul><li>Tap the <strong>moon / sun</strong> button (top right) to switch Midnight between <strong>dark</strong> and <strong>light</strong>. Your choice is remembered.</li>' +
-      '<li>Change theme any time in <strong>Analytics → App Theme</strong>. Midnight\'s light/dark choice is kept separate from the other themes\' setting.</li></ul>') +
+    ugCard('ug-app-midnight', 'moon', '14. App Themes',
+      '<p>Pick a theme in <strong>Analytics → App Theme</strong>. The app themes are listed first:</p>' +
+      '<div class="ug-theme-grid">' +
+        '<div class="ug-theme-preview"><strong>Midnight</strong> Dark glass with a glowing cyan dial (the default). Tap the <strong>moon / sun</strong> button to switch it to light.</div>' +
+        '<div class="ug-theme-preview"><strong>Aurora Glass</strong> Frosted glass over purple, teal and pink light.</div>' +
+        '<div class="ug-theme-preview"><strong>Carbon Neon</strong> Pure black with electric lime, great on OLED screens and easy to read at a glance.</div>' +
+        '<div class="ug-theme-preview"><strong>Liquid Chrome</strong> Polished silver with holographic highlights and gunmetal buttons.</div>' +
+        '<div class="ug-theme-preview"><strong>Ember</strong> Charcoal with a molten orange-to-magenta dial.</div>' +
+        '<div class="ug-theme-preview"><strong>Arctic Bento</strong> Bright white tiles, an electric-blue Today tile and a navy tab bar.</div>' +
+      '</div>' +
+      '<div class="ug-tip-box">Aurora, Carbon, Chrome, Ember and Bento each have one fixed look, so the light/dark button is hidden while they\'re on. The other themes keep their own light/dark setting.</div>') +
     ugCard('ug-app-widget', 'widget', '15. Home-Screen Widget',
       '<ol><li>Long-press your home screen, tap <strong>Widgets</strong>, then <strong>JobTimer → Job estimator</strong>, and drag it on. It\'s a slim, full-width bar.</li>' +
       '<li>It shows the current job, its total time and <code>hours × parts</code>.</li>' +
@@ -439,7 +463,7 @@
       chips.insertAdjacentHTML('afterbegin', '<a href="#ug-app">Android App</a>');
       chips.insertAdjacentHTML('beforeend',
         '<a href="#ug-app-tabs">Bottom Tabs</a><a href="#ug-app-live">Live Timer</a><a href="#ug-app-presets">Presets Screen</a>' +
-        '<a href="#ug-app-midnight">Midnight Theme</a><a href="#ug-app-widget">Widget</a><a href="#ug-app-google">Google Sign-In</a>' +
+        '<a href="#ug-app-midnight">App Themes</a><a href="#ug-app-widget">Widget</a><a href="#ug-app-google">Google Sign-In</a>' +
         '<a href="#ug-app-offline">Offline &amp; Exports</a>');
     }
     var cards = body.querySelectorAll('.ug-card');
