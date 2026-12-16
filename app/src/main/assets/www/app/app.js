@@ -63,6 +63,19 @@
     APP_THEMES.forEach(function (t) { var o = document.createElement('option'); o.value = t[0]; o.textContent = t[1]; grp.appendChild(o); });
     uiSelect.insertBefore(grp, uiSelect.firstChild);
   }
+  // each designer theme has its native look plus an opposite mode (jt-alt), remembered per theme
+  var NATIVE_DARK = { aurora: true, carbon: true, ember: true, chrome: false, bento: false };
+  function currentDesigner() { for (var i = 0; i < DESIGNER.length; i++) if (H.classList.contains('jt-th-' + DESIGNER[i])) return DESIGNER[i]; return null; }
+  function applyDesignerMode() {
+    var t = currentDesigner();
+    if (!t) { H.classList.remove('jt-alt', 'jt-is-light', 'jt-is-dark'); return; }
+    var alt = store('jt_mode_' + t) === 'alt';
+    var dark = NATIVE_DARK[t] ? !alt : alt;
+    H.classList.toggle('jt-alt', alt);
+    H.classList.toggle('jt-is-dark', dark);
+    H.classList.toggle('jt-is-light', !dark);
+    var tb = $('themeToggle'); if (tb) tb.setAttribute('aria-checked', dark ? 'true' : 'false');
+  }
   function applyAppTheme(value) {
     var designer = DESIGNER.indexOf(value) >= 0;
     H.classList.toggle('jt-mn', value === 'midnight');
@@ -71,6 +84,7 @@
     // designer themes have one look each: the page's own dark mode is switched off while they're on
     var pageDark = store('jobtimer_theme_v1') === 'dark';
     document.body.classList.toggle('dark', !designer && value !== 'midnight' ? pageDark : (value === 'midnight' ? document.body.classList.contains('dark') : false));
+    applyDesignerMode();
   }
   var storedUi = store(UI_KEY) || 'work';
   if (uiSelect && APP_THEMES.some(function (t) { return t[0] === storedUi; })) uiSelect.value = storedUi;
@@ -92,9 +106,11 @@
     if (themeBtn && isOn()) themeBtn.setAttribute('aria-checked', mode === 'light' ? 'false' : 'true');
   }
   if (themeBtn) themeBtn.addEventListener('click', function (e) {
-    if (!isOn()) return;               // other themes: page's normal light/dark toggle
+    var t = currentDesigner();
+    if (!isOn() && !t) return;         // classic themes: page's normal light/dark toggle
     e.preventDefault(); e.stopImmediatePropagation();
-    setMidnightMode(H.classList.contains('jt-mn-light') ? 'dark' : 'light');
+    if (t) { store('jt_mode_' + t, store('jt_mode_' + t) === 'alt' ? 'base' : 'alt'); applyDesignerMode(); }
+    else setMidnightMode(H.classList.contains('jt-mn-light') ? 'dark' : 'light');
     vibrate();
   }, true);
   setMidnightMode(store(MODE_KEY) === 'light' ? 'light' : 'dark');
@@ -427,14 +443,14 @@
     ugCard('ug-app-midnight', 'moon', '14. App Themes',
       '<p>Pick a theme in <strong>Analytics → App Theme</strong>. The app themes are listed first:</p>' +
       '<div class="ug-theme-grid">' +
-        '<div class="ug-theme-preview"><strong>Midnight</strong> Dark glass with a glowing cyan dial (the default). Tap the <strong>moon / sun</strong> button to switch it to light.</div>' +
+        '<div class="ug-theme-preview"><strong>Midnight</strong> Dark glass with a glowing cyan dial (the default).</div>' +
         '<div class="ug-theme-preview"><strong>Aurora Glass</strong> Frosted glass over purple, teal and pink light.</div>' +
         '<div class="ug-theme-preview"><strong>Carbon Neon</strong> Pure black with electric lime, great on OLED screens and easy to read at a glance.</div>' +
         '<div class="ug-theme-preview"><strong>Liquid Chrome</strong> Polished silver with holographic highlights and gunmetal buttons.</div>' +
         '<div class="ug-theme-preview"><strong>Ember</strong> Charcoal with a molten orange-to-magenta dial.</div>' +
         '<div class="ug-theme-preview"><strong>Arctic Bento</strong> Bright white tiles, an electric-blue Today tile and a navy tab bar.</div>' +
       '</div>' +
-      '<div class="ug-tip-box">Aurora, Carbon, Chrome, Ember and Bento each have one fixed look, so the light/dark button is hidden while they\'re on. The other themes keep their own light/dark setting.</div>') +
+      '<div class="ug-tip-box">Every app theme has a <strong>light</strong> and a <strong>dark</strong> mode. Tap the <strong>sun / moon</strong> button (top right) to switch, and each theme remembers its own choice. Aurora, Carbon, Ember and Midnight start dark; Chrome and Bento start light.</div>') +
     ugCard('ug-app-widget', 'widget', '15. Home-Screen Widget',
       '<ol><li>Long-press your home screen, tap <strong>Widgets</strong>, then <strong>JobTimer → Job estimator</strong>, and drag it on. It\'s a slim, full-width bar.</li>' +
       '<li>It shows the current job, its total time and <code>hours × parts</code>.</li>' +

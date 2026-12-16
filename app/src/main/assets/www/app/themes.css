@@ -15,7 +15,6 @@ html.jt-app body, html.jt-app body.dark {
   background-attachment: fixed !important;
   background-color: var(--jt-page-solid) !important; /* the app reads this for the status bar */
 }
-html.jt-app #themeToggle { display: none !important; }   /* these themes have one look each */
 
 html.jt-app .topbar { background: var(--jt-topbar) !important; border-bottom: 1px solid var(--line) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html.jt-app .brand-text h1, html.jt-app .brand-text .brand-title { font-family: var(--jt-display) !important; color: var(--ink) !important; }
@@ -269,3 +268,141 @@ html.jt-th-bento .btn.jt-act.warn { border-color: #f3c2c4 !important; }
 /* icon buttons (help, sync…) use the theme accent */
 html.jt-app .icon-btn svg { stroke: var(--jt-cyan) !important; }
 html.jt-th-bento .icon-btn svg, html.jt-th-chrome .icon-btn svg { stroke: var(--ink-soft) !important; }
+
+/* =====================================================================
+   3. Opposite modes (sun/moon button) — html.jt-alt
+   Aurora, Carbon, Ember: native dark → alt is LIGHT.
+   Chrome, Bento: native light → alt is DARK.
+   ===================================================================== */
+html.jt-app #themeToggle { display: flex !important; }
+html.jt-app .icon-btn-theme .icon-sun, html.jt-app .icon-btn-theme .icon-moon { display: none !important; }
+html.jt-app.jt-is-light .icon-btn-theme .icon-sun { display: block !important; }
+html.jt-app.jt-is-dark .icon-btn-theme .icon-moon { display: block !important; }
+
+/* AURORA — light: pastel aurora on white */
+html.jt-th-aurora.jt-alt body, html.jt-th-aurora.jt-alt body.dark {
+  --bg: #f6f3ff; --panel: rgba(255, 255, 255, 0.70); --panel-raised: rgba(255, 255, 255, 0.85); --panel-sunken: #efeafd;
+  --line: rgba(90, 70, 170, 0.16); --line-strong: rgba(90, 70, 170, 0.28);
+  --ink: #1d1640; --ink-soft: #3a3166; --muted: #6b6290; --ink-rgb: 29, 22, 64;
+  --amber: #6a4cf0; --amber-deep: #5236d1; --teal: #10b39b; --accent-rgb: 106, 76, 240; --red: #d6337a;
+  --jt-page-solid: #f6f3ff;
+  --jt-page: radial-gradient(60% 40% at 0% 0%, rgba(155, 123, 255, 0.35), transparent 70%), radial-gradient(55% 40% at 100% 30%, rgba(0, 224, 200, 0.28), transparent 70%), radial-gradient(60% 40% at 10% 95%, rgba(255, 110, 190, 0.25), transparent 70%), #f6f3ff;
+  --jt-topbar: rgba(246, 243, 255, 0.75);
+  --jt-card: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+  --jt-card-border: 1px solid rgba(255, 255, 255, 0.95);
+  --jt-card-shadow: 0 20px 44px -26px rgba(90, 60, 200, 0.55), inset 0 1px 0 #ffffff;
+  --jt-chip-bg: rgba(255, 255, 255, 0.7);
+  --jt-field: rgba(255, 255, 255, 0.8); --jt-field-border: 1px solid rgba(90, 70, 170, 0.16);
+  --jt-total-bg: linear-gradient(90deg, rgba(124, 245, 225, 0.25), rgba(155, 123, 255, 0.22));
+  --jt-cyan: #5b3fd9; --jt-glow: none;
+  --jt-btn-shadow: 0 12px 28px -12px rgba(140, 110, 255, 0.8);
+  --jt-outline-bg: rgba(255, 255, 255, 0.7); --jt-outline-line: rgba(106, 76, 240, 0.35); --jt-outline-ink: #3a2aa8;
+  --jt-sync: linear-gradient(135deg, rgba(155, 123, 255, 0.28), rgba(0, 224, 200, 0.22)); --jt-sync-ink: #1d1640;
+  --jt-tab: rgba(255, 255, 255, 0.72); --jt-tab-border: 1px solid rgba(255, 255, 255, 0.95);
+  --jt-tab-ink: #6b6290; --jt-tab-on: rgba(106, 76, 240, 0.12); --jt-tab-on-ink: #5b3fd9;
+  --jt-track: rgba(29, 22, 64, 0.10); --jt-disc: #ffffff; --jt-arc-glow: drop-shadow(0 0 6px rgba(155, 123, 255, 0.45));
+  color-scheme: light;
+}
+
+/* CARBON — light: paper white, ink black, lime */
+html.jt-th-carbon.jt-alt body, html.jt-th-carbon.jt-alt body.dark {
+  --bg: #f4f5f0; --panel: #ffffff; --panel-raised: #fafbf7; --panel-sunken: #eceee6;
+  --line: #e0e2d9; --line-strong: #c9ccc0;
+  --ink: #111111; --ink-soft: #2b2b2b; --muted: #61655c; --ink-rgb: 17, 17, 17;
+  --amber: #5a7f00; --amber-deep: #3f5a00; --teal: #9ccc1f; --accent-rgb: 120, 170, 0; --red: #d93030;
+  --jt-page-solid: #f4f5f0;
+  --jt-page: linear-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(90deg, rgba(0, 0, 0, 0.045) 1px, transparent 1px) 0 0 / 26px 26px, #f4f5f0;
+  --jt-topbar: rgba(244, 245, 240, 0.9);
+  --jt-card: #ffffff; --jt-card-border: 1px solid #e0e2d9; --jt-card-shadow: none;
+  --jt-chip-bg: #f4f5f0;
+  --jt-field: #fafbf7; --jt-field-border: 1px solid #d9dcd1;
+  --jt-total-bg: #111111;
+  --jt-cyan: #4f7000; --jt-glow: none;
+  --jt-btn: #c6ff3d; --jt-btn-ink: #000000; --jt-btn-shadow: 0 6px 16px -6px rgba(110, 150, 0, 0.6);
+  --jt-outline-bg: #ffffff; --jt-outline-line: #c9ccc0; --jt-outline-ink: #111111;
+  --jt-sync: #ffffff; --jt-sync-ink: #111111;
+  --jt-tab: #ffffff; --jt-tab-border: 1px solid #e0e2d9;
+  --jt-tab-ink: #61655c; --jt-tab-on: #c6ff3d; --jt-tab-on-ink: #000000;
+  --jt-track: #e6e8e0; --jt-disc: #fafbf7;
+  --jt-r1: #9ccc1f; --jt-r2: #7aa800; --jt-r3: #4f7000; --jt-arc-glow: none;
+  color-scheme: light;
+}
+html.jt-th-carbon.jt-alt .estimate-result, html.jt-th-carbon.jt-alt .estimate-result * { color: #b8bcb0; }
+html.jt-th-carbon.jt-alt #estResult { color: #c6ff3d !important; }
+
+/* LIQUID CHROME — dark: black chrome, silver buttons */
+html.jt-th-chrome.jt-alt body, html.jt-th-chrome.jt-alt body.dark {
+  --bg: #1b2026; --panel: rgba(255, 255, 255, 0.07); --panel-raised: rgba(255, 255, 255, 0.09); --panel-sunken: #12161b;
+  --line: rgba(255, 255, 255, 0.14); --line-strong: rgba(255, 255, 255, 0.24);
+  --ink: #eef2f6; --ink-soft: #cfd7e0; --muted: #9aa6b4; --ink-rgb: 238, 242, 246;
+  --amber: #dfe5ec; --amber-deep: #b7c0cb; --teal: #8fdcff; --accent-rgb: 150, 200, 240; --red: #ff7a6b;
+  --jt-page-solid: #1b2026;
+  --jt-page: linear-gradient(160deg, #2c333c 0%, #1b2026 55%, #12161b 100%);
+  --jt-topbar: rgba(27, 32, 38, 0.85);
+  --jt-card: linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+  --jt-card-border: 1px solid rgba(255, 255, 255, 0.16);
+  --jt-card-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --jt-chip-bg: linear-gradient(180deg, #2b323b, #1f252c);
+  --jt-field: linear-gradient(180deg, #14181d, #20262d); --jt-field-border: 1px solid rgba(255, 255, 255, 0.08); --jt-field-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  --jt-total-bg: linear-gradient(90deg, rgba(255, 154, 213, 0.16), rgba(143, 220, 255, 0.16), rgba(182, 255, 176, 0.16));
+  --jt-cyan: #f4f7fa; --jt-glow: none;
+  --jt-btn: linear-gradient(180deg, #ffffff 0%, #c9d1db 55%, #e8edf2 100%); --jt-btn-ink: #18222e;
+  --jt-btn-shadow: inset 0 1px 0 #ffffff, 0 12px 26px -10px rgba(0, 0, 0, 0.9);
+  --jt-outline-bg: linear-gradient(180deg, #2b323b, #1f252c); --jt-outline-line: rgba(255, 255, 255, 0.22); --jt-outline-ink: #eef2f6;
+  --jt-sync: linear-gradient(135deg, #2b323b, #1f252c); --jt-sync-ink: #eef2f6;
+  --jt-tab: linear-gradient(180deg, #353d47, #20262d); --jt-tab-border: 1px solid rgba(255, 255, 255, 0.16);
+  --jt-tab-ink: #9aa6b4; --jt-tab-on: linear-gradient(180deg, #ffffff, #c9d1db); --jt-tab-on-ink: #18222e;
+  --jt-track: #2c333c; --jt-disc: #1a1f25;
+  color-scheme: dark;
+}
+html.jt-th-chrome.jt-alt #jtDaily { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12), 0 0 0 4px rgba(174, 184, 196, 0.25), 0 18px 40px -18px rgba(0, 0, 0, 0.9) !important; }
+html.jt-th-chrome.jt-alt .icon-btn svg { stroke: #dfe5ec !important; }
+
+/* EMBER — light: warm peach daylight */
+html.jt-th-ember.jt-alt body, html.jt-th-ember.jt-alt body.dark {
+  --bg: #fff1e6; --panel: rgba(255, 255, 255, 0.72); --panel-raised: rgba(255, 255, 255, 0.85); --panel-sunken: #fde6d6;
+  --line: rgba(160, 80, 40, 0.15); --line-strong: rgba(160, 80, 40, 0.28);
+  --ink: #2a120a; --ink-soft: #4a2a1c; --muted: #8a5a44; --ink-rgb: 42, 18, 10;
+  --amber: #e2601c; --amber-deep: #b84a12; --teal: #f2a93b; --accent-rgb: 226, 96, 28; --red: #d6246e;
+  --jt-page-solid: #fff1e6;
+  --jt-page: radial-gradient(120% 60% at 50% 0%, #ffe2cc 0%, #fff1e6 50%, #fbe3d4 100%);
+  --jt-topbar: rgba(255, 241, 230, 0.85);
+  --jt-card: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62));
+  --jt-card-border: 1px solid rgba(255, 255, 255, 0.95);
+  --jt-card-shadow: 0 18px 40px -24px rgba(200, 90, 40, 0.5);
+  --jt-chip-bg: rgba(255, 255, 255, 0.7);
+  --jt-field: rgba(255, 255, 255, 0.85); --jt-field-border: 1px solid rgba(160, 80, 40, 0.14);
+  --jt-total-bg: linear-gradient(90deg, rgba(255, 209, 102, 0.28), rgba(255, 46, 136, 0.14));
+  --jt-cyan: #d9561a; --jt-glow: none;
+  --jt-btn-shadow: 0 10px 24px -10px rgba(255, 90, 60, 0.7);
+  --jt-outline-bg: rgba(255, 255, 255, 0.7); --jt-outline-line: rgba(226, 96, 28, 0.4); --jt-outline-ink: #b84a12;
+  --jt-sync: linear-gradient(135deg, rgba(255, 170, 110, 0.35), rgba(255, 120, 170, 0.22)); --jt-sync-ink: #2a120a;
+  --jt-tab: rgba(255, 248, 242, 0.92); --jt-tab-border: 1px solid rgba(255, 255, 255, 0.95);
+  --jt-tab-ink: #8a5a44; --jt-tab-on: rgba(255, 122, 47, 0.15); --jt-tab-on-ink: #d9561a;
+  --jt-track: rgba(120, 50, 20, 0.10); --jt-disc: #fff8f2; --jt-arc-glow: drop-shadow(0 0 6px rgba(255, 110, 50, 0.4));
+  color-scheme: light;
+}
+
+/* ARCTIC BENTO — dark: navy night tiles */
+html.jt-th-bento.jt-alt body, html.jt-th-bento.jt-alt body.dark {
+  --bg: #0b0f1a; --panel: #151b2b; --panel-raised: #1b2236; --panel-sunken: #0f1422;
+  --line: #222a3d; --line-strong: #2f3952;
+  --ink: #f1f4fb; --ink-soft: #cdd4e4; --muted: #8b96ad; --ink-rgb: 241, 244, 251;
+  --amber: #5b7cff; --amber-deep: #2f5bff; --teal: #d9ff5b; --accent-rgb: 91, 124, 255; --red: #ff6b70;
+  --jt-page-solid: #0b0f1a;
+  --jt-page: #0b0f1a;
+  --jt-topbar: rgba(11, 15, 26, 0.9);
+  --jt-card: #151b2b; --jt-card-shadow: none;
+  --jt-chip-bg: #0f1422;
+  --jt-field: #0f1422;
+  --jt-total-bg: #05070d;
+  --jt-cyan: #8fa5ff;
+  --jt-outline-bg: #151b2b; --jt-outline-line: #2f3952; --jt-outline-ink: #f1f4fb;
+  --jt-sync: #151b2b; --jt-sync-ink: #f1f4fb;
+  --jt-tab: #151b2b; --jt-tab-border: 1px solid #222a3d;
+  --jt-tab-ink: #8b96ad;
+  --jt-track: #222a3d; --jt-disc: #0f1422;
+  color-scheme: dark;
+}
+html.jt-th-bento.jt-alt .icon-btn svg { stroke: #cdd4e4 !important; }
+html.jt-th-bento.jt-alt .btn.jt-act.warn { border-color: rgba(255, 107, 112, 0.55) !important; }
