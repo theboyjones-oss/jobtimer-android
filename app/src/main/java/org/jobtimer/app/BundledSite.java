@@ -80,8 +80,10 @@ final class BundledSite {
             + "document.documentElement.classList.add('jt-tabs');document.documentElement.setAttribute('data-jt-tab','estimator');"
             + "}catch(e){}})();</script>\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/app.css\">\n"
-            + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n";
-    static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n";
+            + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n"
+            + "<link rel=\"stylesheet\" href=\"/__app/app/tour.css\">\n";   // help-bubble tour (remove with tour.js)
+    static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n"
+            + "<script src=\"/__app/app/tour.js\"></script>\n";   // help-bubble tour (remove with tour.css)
 
     private static WebResourceResponse page(Context ctx) {
         try (InputStream in = ctx.getAssets().open("www/index.html")) {
