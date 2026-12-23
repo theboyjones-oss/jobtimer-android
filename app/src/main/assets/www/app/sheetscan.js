@@ -207,6 +207,8 @@
       add.parentNode.insertBefore(bar, add.nextSibling);
       bar.addEventListener('click', function (e) {
         if (e.target.closest('.jt-nextop-page')) { scanAnotherPage('bar'); return; }
+        if (e.target.closest('.jt-nextop-prev')) { if (state.idx > 0) fillOp(state.idx - 1); return; }
+        if (e.target.closest('.jt-nextop-info')) { showPicker(state.info); return; }
         if (e.target.closest('.jt-nextop-close')) { state = null; saveState(); renderBar(); toast('Job sheet closed.'); return; }
         if (e.target.closest('.jt-nextop-btn')) {
           if (state.idx < state.info.ops.length - 1) fillOp(state.idx + 1);
@@ -214,14 +216,15 @@
         }
       });
     }
-    var ops = state.info.ops, i = state.idx, cur = ops[i], nxt = ops[i + 1];
+    var ops = state.info.ops, i = state.idx, cur = ops[i], nxt = ops[i + 1], prv = ops[i - 1];
     var pg = state.info.pages > 1 ? ' · ' + state.info.pages + ' pages' : '';
     bar.innerHTML =
       '<div class="jt-nextop-info"><span class="jt-nextop-k">' + esc(state.info.jobNumber || 'Job sheet') + '</span>' +
-        '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + pg + '</span></div>' +
+        '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + pg + ' <span class="jt-nextop-list">▾</span></span></div>' +
+      '<div class="jt-nextop-nav"><button type="button" class="btn btn-outline jt-nextop-prev"' + (prv ? '' : ' disabled') + ' aria-label="Previous op">←' + (prv ? ' <b>OP' + esc(prv.op) + '</b>' : '') + '</button>' +
       '<button type="button" class="btn btn-outline jt-nextop-btn">' +
         (nxt ? 'Next op → <b>OP' + esc(nxt.op) + '</b>' + (nxt.runHours != null ? ' · ' + esc(hrsText(nxt.runHours)) + ' h' : '') : 'Finish job') +
-      '</button>' +
+      '</button></div>' +
       '<button type="button" class="jt-nextop-page" aria-label="Add another page">+ Page</button>' +
       '<button type="button" class="jt-nextop-close" aria-label="Close job sheet">×</button>';
   }

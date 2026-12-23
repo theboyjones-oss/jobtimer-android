@@ -471,6 +471,7 @@
       '<li>Photograph the whole sheet, flat and well lit. It\'s read on your phone, so nothing is sent anywhere and no signal is needed.</li>' +
       '<li>Each operation shows its Hours per part, read from the sheet\'s Run Time. Change any that need it, then tap the operation you\'re doing.</li>' +
       '<li>When that op is done and added to your total, tap <b>Next op</b> under Add to total. It loads the next operation with the same job details. On the last op it says <b>Finish job</b>; the × closes the job sheet.</li>' +
+      '<li>Need to go back? Tap <b>←</b> for the previous op, or tap the op name on the bar to open the full list and jump to any op.</li>' +
       '<li>Check the details, then tap <strong>Add to total</strong> as usual.</li></ol>' +
       '<ul><li><strong>Job title</strong> ← the sheet\'s description · <strong>Job number</strong> ← Job-Suffix · <strong>Op number</strong> ← the operation you pick</li>' +
       '<li><strong>Hours per part</strong> ← that operation\'s Run Time (setup time is ignored) · <strong># of parts</strong> ← Qty · <strong>Notes</strong> ← part number and revision</li></ul>' +

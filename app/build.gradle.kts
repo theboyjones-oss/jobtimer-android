@@ -10,8 +10,8 @@ android {
         applicationId = "org.jobtimer.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 19
-        versionName = "2.11"
+        versionCode = 20
+        versionName = "2.12"
         // phones are ARM: leaving out the emulator-only x86 copies of the job-sheet reader halves the APK
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

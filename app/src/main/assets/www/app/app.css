@@ -720,6 +720,11 @@ html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
 #jtNextOpBar .jt-nextop-now { font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #jtNextOpBar .jt-nextop-page { order: 2; flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 700 13px var(--sans); cursor: pointer; }
 #jtNextOpBar .jt-nextop-close { order: 2; flex: none; width: 36px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
-#jtNextOpBar .jt-nextop-btn { order: 3; flex: 1 1 100%; width: 100% !important; margin: 0 4px 0 0 !important; min-height: 46px; font-size: 15px; }
+#jtNextOpBar .jt-nextop-nav { order: 3; flex: 1 1 100%; display: flex; gap: 8px; margin-right: 4px; }
+#jtNextOpBar .jt-nextop-btn { flex: 1 1 0; width: auto !important; min-width: 0; margin: 0 !important; min-height: 46px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jtNextOpBar .jt-nextop-prev { flex: none; width: auto !important; margin: 0 !important; min-height: 46px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
+#jtNextOpBar .jt-nextop-prev:disabled { opacity: 0.4; }
+#jtNextOpBar .jt-nextop-info { cursor: pointer; }
+#jtNextOpBar .jt-nextop-list { color: var(--muted); font-size: 12px; }
 #jtSheetPicker .jt-sheet-addpage { display: block; width: 100%; margin-top: 10px; min-height: 46px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--ink); font: 700 14px var(--sans); cursor: pointer; }
 #jtSheetPicker .jt-sheet-addpage:active { background: rgba(var(--accent-rgb, 63, 167, 160), 0.12); }
