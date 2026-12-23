@@ -676,8 +676,9 @@ html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
 /* =====================================================================
    Scan job sheet (sheetscan.js): button + operation picker, every theme
    ===================================================================== */
-#jtScanSheetBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; min-height: 46px; font-weight: 800; }
-#jtScanSheetBtn svg { flex: none; }
+#jtScanRow { display: flex; gap: 8px; margin: 0 0 12px; }
+#jtScanSheetBtn, #jtScanOpBtn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; margin: 0; min-height: 46px; font-weight: 800; padding: 8px 6px; font-size: 14px; white-space: nowrap; }
+#jtScanSheetBtn svg, #jtScanOpBtn svg { flex: none; }
 #jtSheetPicker { position: fixed; inset: 0; z-index: 8000; background: rgba(4, 8, 14, 0.62); display: flex; align-items: flex-end; justify-content: center; padding: 12px; box-sizing: border-box; }
 #jtSheetPicker .jt-sheet-box {
   width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto; box-sizing: border-box;
@@ -731,3 +732,103 @@ html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
 
 /* historical average hint under the estimator: hidden in the app */
 #jobHistoryHint { display: none !important; }
+
+/* ================= App settings card (Analytics tab) ================= */
+#jtAppSettings { display: none; }
+html.jt-tabs #jtAppSettings { display: block; margin-top: 14px; padding: 14px 16px 16px; }
+#jtAppSettings .jt-set-group { margin: 18px 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+#jtAppSettings .jt-set-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#jtAppSettings .jt-set-row.jt-set-col { flex-direction: column; align-items: stretch; gap: 8px; }
+#jtAppSettings .jt-set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#jtAppSettings .jt-set-text b { font-size: 14.5px; color: var(--ink); font-family: var(--sans); }
+#jtAppSettings .jt-set-sub { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+#jtAppSettings .jt-set-sub b { color: var(--ink); }
+#jtAppSettings .jt-set-warn { color: var(--red, #d9534f); }
+#jtAppSettings .jt-set-row > .btn { width: auto; margin: 0; padding: 9px 16px; flex: none; }
+#jtAppSettings .jt-set-btns { display: flex; gap: 8px; }
+#jtAppSettings .jt-set-btns .btn { flex: 1; margin: 0; padding: 10px 6px; font-size: 13.5px; }
+#jtAppSettings .jt-set-note { margin: 8px 0 2px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; color: var(--ink); background: rgba(var(--accent-rgb, 63, 167, 160), 0.10); }
+#jtAppSettings .jt-link { background: none; border: 0; padding: 0; color: var(--amber); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+#jtAppSettings .jt-set-shift { padding: 10px 0 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+#jtAppSettings .jt-set-shift[hidden] { display: none; }
+#jtAppSettings .jt-set-shift label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink); font-weight: 700; }
+#jtAppSettings .jt-set-shift input[type="time"] { width: 150px; height: 42px; padding: 0 10px; font: 700 16px var(--mono); }
+#jtAppSettings .jt-set-days { display: flex; gap: 6px; }
+#jtAppSettings .jt-day { flex: 1; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 800 14px var(--sans); cursor: pointer; }
+#jtAppSettings .jt-day.on { background: var(--amber); border-color: var(--amber); color: var(--amber-ink, #fff); }
+.jt-switch { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-sunken, rgba(127,127,127,0.25)); cursor: pointer; padding: 0; transition: background 0.15s; }
+.jt-switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: left 0.15s; }
+.jt-switch.on { background: var(--amber); border-color: var(--amber); }
+.jt-switch.on i { left: 23px; }
+.jt-seg { display: flex; padding: 3px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-sunken, transparent); }
+.jt-seg button { flex: 1; height: 38px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); font: 800 14px var(--sans); cursor: pointer; }
+.jt-seg button.on { background: var(--amber); color: var(--amber-ink, #fff); }
+
+/* ================= Update banner ================= */
+#jtUpdateBanner { display: none; }
+html.jt-tabs #jtUpdateBanner:not([style*="none"]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 16px;
+  background: rgba(var(--accent-rgb, 63, 167, 160), 0.14); border: 1px solid rgba(var(--accent-rgb, 63, 167, 160), 0.5); color: var(--ink); }
+#jtUpdateBanner .jt-upd-text { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.35; }
+#jtUpdateBanner .jt-upd-later { background: none; border: 0; color: var(--muted); font: 700 13.5px var(--sans); padding: 8px; cursor: pointer; }
+#jtUpdateBanner .jt-upd-install { width: auto; margin: 0; padding: 9px 16px; }
+#jtUpdateBanner .jt-upd-bar { flex: 1 1 100%; height: 6px; border-radius: 3px; background: rgba(127,127,127,0.25); overflow: hidden; }
+#jtUpdateBanner .jt-upd-bar i { display: block; height: 100%; background: var(--amber); transition: width 0.2s; }
+
+/* ================= Confirm dialog ================= */
+#jtConfirm { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.55); }
+#jtConfirm .jt-confirm-box { width: 100%; max-width: 380px; background: var(--jt-page-solid, var(--bg, #fff)); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+#jtConfirm h3 { margin: 0 0 8px; font: 800 18px var(--sans); }
+#jtConfirm p { margin: 0 0 16px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+#jtConfirm .jt-confirm-btns { display: flex; gap: 10px; }
+#jtConfirm .jt-confirm-btns .btn { flex: 1; margin: 0; }
+
+/* ================= Glove mode: bigger targets ================= */
+html.jt-glove { --jt-glove: 1; }
+html.jt-glove body { font-size: 17px; }
+html.jt-glove .btn { min-height: 56px; font-size: 17px !important; }
+html.jt-glove input:not([type="checkbox"]):not([type="radio"]), html.jt-glove select, html.jt-glove textarea { min-height: 56px; font-size: 20px !important; }
+html.jt-glove .estimator label, html.jt-glove .field-label { font-size: 14px !important; }
+html.jt-glove .scan-btn, html.jt-glove .estimator .scan-btn { width: 44px !important; height: 44px !important; }
+html.jt-glove .scan-btn svg, html.jt-glove .estimator .scan-btn svg { width: 22px !important; height: 22px !important; }
+html.jt-glove.jt-tabs #jtTabBar { padding: 8px; border-radius: 26px; }
+html.jt-glove.jt-tabs #jtTabBar button { padding: 12px 0 10px; font-size: 13.5px; }
+html.jt-glove.jt-tabs #jtTabBar button svg { width: 28px; height: 28px; }
+html.jt-glove.jt-tabs .footer-space { height: calc(124px + env(safe-area-inset-bottom)) !important; }
+html.jt-glove #jtScanRow .btn, html.jt-glove #jtScanSheetBtn { min-height: 60px; }
+html.jt-glove #jtNextOpBar .btn, html.jt-glove #jtNextOpBar .jt-nextop-page, html.jt-glove #jtNextOpBar .jt-nextop-close, html.jt-glove .jt-optimer-btn { min-height: 54px; font-size: 17px; }
+html.jt-glove #jtSheetPicker .jt-sheet-pick { min-height: 64px; }
+html.jt-glove #jtSheetPicker .jt-sheet-hrs input { height: 52px; width: 92px; font-size: 18px !important; }
+html.jt-glove .jt-switch { width: 62px; height: 36px; }
+html.jt-glove .jt-switch i { width: 28px; height: 28px; }
+html.jt-glove .jt-switch.on i { left: 29px; }
+html.jt-glove .jt-seg button, html.jt-glove #jtAppSettings .jt-day { height: 50px; font-size: 16px; }
+html.jt-glove .jt-dial-btns .btn.jt-pill { padding: 14px 22px; font-size: 16px; }
+html.jt-glove .btn.jt-act { padding: 16px 8px; font-size: 17px; }
+
+/* ================= Op timer on the job sheet bar ================= */
+#jtNextOpBar .jt-optimer { order: 3; flex: 1 1 100%; display: flex; align-items: center; gap: 8px; margin-right: 4px; padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--panel-sunken, rgba(127,127,127,0.12)); border: 1px solid var(--line); }
+#jtNextOpBar .jt-optimer-ico { font-size: 16px; }
+#jtNextOpBar .jt-optimer-clock { font: 800 20px var(--mono); color: var(--jt-cyan, var(--ink)); }
+#jtNextOpBar .jt-optimer-est { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jtNextOpBar .jt-optimer.over .jt-optimer-clock { color: var(--red, #e5534b); }
+#jtNextOpBar .jt-optimer.over .jt-optimer-est { color: var(--red, #e5534b); font-weight: 700; }
+#jtNextOpBar .jt-optimer-btn { width: auto !important; margin: 0 !important; min-height: 40px; padding: 0 16px; font-size: 14px; flex: none; }
+#jtNextOpBar .jt-nextop-nav { order: 4; }
+
+/* ================= Op times report (Analytics) ================= */
+#jtOpReport { display: none; }
+html.jt-tabs #jtOpReport { display: block; margin-top: 14px; padding: 14px 16px 16px; }
+#jtOpReport .jt-rep-empty { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+#jtOpReport .jt-rep-job { margin-top: 14px; }
+#jtOpReport .jt-rep-head { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+#jtOpReport .jt-rep-head b { font-size: 14.5px; color: var(--ink); }
+#jtOpReport .jt-rep-head span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+#jtOpReport .jt-rep-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; color: var(--ink); }
+#jtOpReport .jt-rep-table th { text-align: right; font: 800 10.5px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+#jtOpReport .jt-rep-table td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); }
+#jtOpReport .jt-rep-table th:first-child, #jtOpReport .jt-rep-table td:first-child { text-align: left; font-weight: 800; }
+#jtOpReport .jt-rep-table tfoot td { font-weight: 800; border-bottom: 0; }
+#jtOpReport td.over { color: var(--red, #e5534b); font-weight: 800; }
+#jtOpReport td.under { color: var(--teal, #2f9e8f); font-weight: 800; }
+#jtOpReport .jt-rep-btns { display: flex; gap: 8px; margin-top: 14px; }
+#jtOpReport .jt-rep-btns .btn { flex: 1; margin: 0; }

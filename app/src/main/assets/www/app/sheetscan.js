@@ -145,15 +145,76 @@
     btn.type = 'button'; btn.id = 'jtScanSheetBtn'; btn.className = 'btn btn-outline';
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>Scan job sheet</span>';
     btn.addEventListener('click', function () { btn.disabled = true; BR.scanJobSheet(); setTimeout(function () { btn.disabled = false; }, 1500); });
+    // Scan op barcode: the Fast Entry code under each op on a job sheet
+    var opBtn = doc.createElement('button');
+    opBtn.type = 'button'; opBtn.id = 'jtScanOpBtn'; opBtn.className = 'btn btn-outline';
+    opBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span>Scan op barcode</span>';
+    opBtn.addEventListener('click', function () {
+      if (!BR.scanBarcode) return;
+      opBtn.disabled = true; BR.scanBarcode('op', 'Scan op barcode'); setTimeout(function () { opBtn.disabled = false; }, 1500);
+    });
+    var row = doc.createElement('div');
+    row.id = 'jtScanRow';
+    row.appendChild(btn); row.appendChild(opBtn);
     var head = est.querySelector('.section-head');
-    if (head && head.nextSibling) est.insertBefore(btn, head.nextSibling); else est.insertBefore(btn, est.firstChild);
+    if (head && head.nextSibling) est.insertBefore(row, head.nextSibling); else est.insertBefore(row, est.firstChild);
   }
 
   /* the scanned job stays active (and survives a restart) so "Next op" can step through its operations */
   var STATE_KEY = 'jt_sheet_job_v1';
   var state = null;
   try { state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
-  function saveState() { try { if (state) localStorage.setItem(STATE_KEY, JSON.stringify(state)); else localStorage.removeItem(STATE_KEY); } catch (e) {} }
+  function saveState() {
+    try { if (state) localStorage.setItem(STATE_KEY, JSON.stringify(state)); else localStorage.removeItem(STATE_KEY); } catch (e) {}
+    if (state && state.info) saveLib(state.info);
+  }
+
+  /* every scanned sheet is remembered (newest 40), so an op barcode can reopen its job later */
+  var LIB_KEY = 'jt_sheet_library_v1';
+  function loadLib() { try { return JSON.parse(localStorage.getItem(LIB_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function saveLib(info) {
+    var base = jobBase(info.jobNumber); if (!base) return;
+    var lib = loadLib();
+    lib[base] = { at: Date.now(), info: info };
+    var keys = Object.keys(lib).sort(function (a, b) { return lib[b].at - lib[a].at; });
+    keys.slice(40).forEach(function (k) { delete lib[k]; });
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); } catch (e) {}
+  }
+
+  /* ---- actual vs estimate: the timer's time for each op is saved when you move on ---- */
+  var LOG_KEY = 'jt_op_log_v1';
+  function loadLog() { try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function estMsFor(info, op) { var q = parseFloat(info.qty) || 0; return op && op.runHours != null && q > 0 ? Math.round(op.runHours * q * 3600000) : 0; }
+  function hms(ms) {
+    var neg = ms < 0; ms = Math.abs(ms);
+    var t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    return (neg ? '-' : '') + (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + sec).slice(-2);
+  }
+  function record(info, op, ms) {
+    op.actualMs = (op.actualMs || 0) + ms;
+    var log = loadLog(), hit = null;
+    log.forEach(function (r) { if (r.job === info.jobNumber && String(r.op) === String(op.op)) hit = r; });
+    if (!hit) { hit = { job: info.jobNumber || '', title: info.jobTitle || '', part: info.part || '', op: op.op, opTitle: op.title || op.dept || '', code: op.code || '', actualMs: 0 }; log.push(hit); }
+    hit.actualMs += ms; hit.qty = info.qty || ''; hit.runHours = op.runHours; hit.estMs = estMsFor(info, op); hit.last = Date.now();
+    if (log.length > 600) log = log.slice(log.length - 600);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {}
+    renderReport();
+  }
+  /** Saves the timer's time against the current op and clears the timer (restarting it if it was running and keepRunning). */
+  function leaveOp(keepRunning) {
+    var SW = global.JTStopwatch;
+    if (!SW || !state || state.idx == null || state.idx < 0) return '';
+    var op = state.info.ops[state.idx]; if (!op) return '';
+    var ms = SW.elapsed();
+    if (ms < 1000) return '';
+    var was = SW.isRunning();
+    record(state.info, op, ms);
+    saveState();
+    SW.reset();
+    if (keepRunning && was) SW.start();
+    var est = estMsFor(state.info, op);
+    return 'OP' + op.op + ' took ' + hms(op.actualMs) + (est ? ' (estimate ' + hms(est) + ')' : '') + '. ';
+  }
   function hrsText(h) { return h == null ? '' : String(Math.round(h * 1000) / 1000); }
 
   /* multi-page sheets: "+ Add a page" scans another page into the same job */
@@ -175,8 +236,10 @@
   }
   function scanAnotherPage(target) { addTarget = target; BR.scanJobSheet(); }
 
-  function fillOp(i, quiet) {
+  function fillOp(i, quiet, prefix) {
     var info = state.info, op = i >= 0 ? info.ops[i] : null;
+    if (state.idx != null && state.idx !== i) prefix = (prefix || '') + leaveOp(true);
+    prefix = prefix || '';
     state.idx = i >= 0 ? i : null; saveState();
     setField('jobTitle', info.jobTitle);
     setField('jobNumber', info.jobNumber);
@@ -190,8 +253,8 @@
     renderBar();
     var t = $('estResult');
     setTimeout(function () { if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
-    if (!quiet) toast(op && op.runHours == null ? 'OP' + op.op + ' has no run time. Enter hours per part, then tap Add to total.'
-      : (op ? 'OP' + op.op + ' filled in. Check it, then tap Add to total.' : 'Job details filled in.'));
+    if (!quiet) toast(prefix + (op && op.runHours == null ? 'OP' + op.op + ' has no run time. Enter hours per part, then tap Add to total.'
+      : (op ? 'OP' + op.op + ' filled in. Check it, then tap Add to total.' : 'Job details filled in.')));
   }
 
   function closePicker() { var p = $('jtSheetPicker'); if (p) p.remove(); }
@@ -209,10 +272,16 @@
         if (e.target.closest('.jt-nextop-page')) { scanAnotherPage('bar'); return; }
         if (e.target.closest('.jt-nextop-prev')) { if (state.idx > 0) fillOp(state.idx - 1); return; }
         if (e.target.closest('.jt-nextop-info')) { showPicker(state.info); return; }
-        if (e.target.closest('.jt-nextop-close')) { state = null; saveState(); renderBar(); toast('Job sheet closed.'); return; }
+        if (e.target.closest('.jt-optimer-btn')) {
+          var SW = global.JTStopwatch; if (!SW) return;
+          if (SW.isRunning()) SW.pause(); else SW.start();
+          tickBar();
+          return;
+        }
+        if (e.target.closest('.jt-nextop-close')) { var m1 = leaveOp(false); state = null; saveState(); renderBar(); toast(m1 + 'Job sheet closed.'); return; }
         if (e.target.closest('.jt-nextop-btn')) {
           if (state.idx < state.info.ops.length - 1) fillOp(state.idx + 1);
-          else { state = null; saveState(); renderBar(); toast('Job sheet finished.'); }
+          else { var m2 = leaveOp(false); state = null; saveState(); renderBar(); toast(m2 + 'Job sheet finished. Op times are on the Analytics tab.'); }
         }
       });
     }
@@ -221,13 +290,33 @@
     bar.innerHTML =
       '<div class="jt-nextop-info"><span class="jt-nextop-k">' + esc(state.info.jobNumber || 'Job sheet') + '</span>' +
         '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + pg + ' <span class="jt-nextop-list">▾</span></span></div>' +
+      '<div class="jt-optimer"><span class="jt-optimer-ico">⏱</span><span class="jt-optimer-clock">0:00</span><span class="jt-optimer-est"></span>' +
+        '<button type="button" class="btn btn-outline jt-optimer-btn">Start</button></div>' +
       '<div class="jt-nextop-nav"><button type="button" class="btn btn-outline jt-nextop-prev"' + (prv ? '' : ' disabled') + ' aria-label="Previous op">←' + (prv ? ' <b>OP' + esc(prv.op) + '</b>' : '') + '</button>' +
       '<button type="button" class="btn btn-outline jt-nextop-btn">' +
         (nxt ? 'Next op → <b>OP' + esc(nxt.op) + '</b>' + (nxt.runHours != null ? ' · ' + esc(hrsText(nxt.runHours)) + ' h' : '') : 'Finish job') +
       '</button></div>' +
       '<button type="button" class="jt-nextop-page" aria-label="Add another page">+ Page</button>' +
       '<button type="button" class="jt-nextop-close" aria-label="Close job sheet">×</button>';
+    tickBar();
   }
+
+  // the op timer on the bar: this op's time so far (saved + the running timer) against its estimate
+  function tickBar() {
+    var bar = $('jtNextOpBar');
+    if (!bar || !state || state.idx == null) return;
+    var SW = global.JTStopwatch, op = state.info.ops[state.idx]; if (!op) return;
+    var ms = (op.actualMs || 0) + (SW ? SW.elapsed() : 0), est = estMsFor(state.info, op);
+    var clock = bar.querySelector('.jt-optimer-clock'), estEl = bar.querySelector('.jt-optimer-est'), b = bar.querySelector('.jt-optimer-btn');
+    if (!clock) return;
+    clock.textContent = hms(ms);
+    estEl.textContent = est ? 'of ' + hms(est) + ' est' : 'no estimate';
+    bar.querySelector('.jt-optimer').classList.toggle('over', !!est && ms > est);
+    var run = SW && SW.isRunning(), label = run ? 'Pause' : (SW && SW.elapsed() > 0 ? 'Resume' : 'Start');
+    if (b.textContent !== label) b.textContent = label;
+    b.classList.toggle('btn-primary', !run); b.classList.toggle('btn-outline', !!run);
+  }
+  setInterval(tickBar, 500);
 
   /* ---- picker: run times are editable before you choose ---- */
   function showPicker(info) {
@@ -270,10 +359,12 @@
       if (e.target === p || e.target.closest('.jt-sheet-cancel')) { closePicker(); return; }
       if (e.target.closest('.jt-sheet-addpage')) { scanAnotherPage('picker'); return; }
       if (e.target.closest('.jt-sheet-hrs')) return;          // editing the hours, not choosing
-      state = { info: info, idx: null };
-      if (e.target.closest('.jt-sheet-fill')) { fillOp(-1); return; }
+      var pre = '';
+      if (state && state.info !== info) pre = leaveOp(true);
+      if (!state || state.info !== info) state = { info: info, idx: null };
+      if (e.target.closest('.jt-sheet-fill')) { fillOp(-1, false, pre); return; }
       var b = e.target.closest('.jt-sheet-op');
-      if (b) fillOp(parseInt(b.getAttribute('data-i'), 10));
+      if (b) fillOp(parseInt(b.getAttribute('data-i'), 10), false, pre);
     });
   }
 
@@ -322,6 +413,99 @@
     if (info.jobNumber && info.jobTitle) lastHeader = info;
     showPicker(info);
   };
+
+  /* ---- Op barcode (Fast Entry code, e.g. 3759731%00%040) ---- */
+  var FAST = /^(\d{6,8})%(\d{1,4})%0*(\d{1,4})$/;
+  global.__jtSheetBarcode = function (value, mode) {
+    var m = FAST.exec(String(value || '').trim());
+    if (!m) return false;
+    var base = m[1], suffix = ('0000' + m[2]).slice(-4), opNo = String(parseInt(m[3], 10));
+    var info = null;
+    if (state && jobBase(state.info.jobNumber) === base) info = state.info;
+    else { var lib = loadLib(); if (lib[base]) info = JSON.parse(JSON.stringify(lib[base].info)); }
+    if (!info) {
+      setField('jobNumber', base + '-' + suffix);
+      setField('opNumber', 'OP' + opNo);
+      if (global.__jtSwitchTab) global.__jtSwitchTab('estimator');
+      toast('Job ' + base + '-' + suffix + ' hasn\'t been scanned yet. Scan its job sheet once to get the title and run times.');
+      return true;
+    }
+    var idx = -1;
+    info.ops.forEach(function (o, k) { if (String(o.op) === opNo) idx = k; });
+    var note = '';
+    if (idx < 0) {
+      info.ops.push({ op: opNo, runHours: null, title: '', code: '', dept: '' });
+      info.ops.sort(function (a, b) { return (parseInt(a.op, 10) || 0) - (parseInt(b.op, 10) || 0); });
+      info.ops.forEach(function (o, k) { if (String(o.op) === opNo) idx = k; });
+      note = 'OP' + opNo + ' wasn\'t on the scanned sheet. ';
+    }
+    var pre = '';
+    if (state && state.info !== info) { pre = leaveOp(true); state = { info: info, idx: null }; }
+    if (!state) state = { info: info, idx: null };
+    fillOp(idx, false, pre + note);
+    return true;
+  };
+
+  /* ---- Op times report (Analytics tab) ---- */
+  var report = doc.createElement('div');
+  report.id = 'jtOpReport';
+  report.className = 'section';
+  report.setAttribute('data-jt-in', 'analytics');
+  var wrapEl = doc.querySelector('.wrap');
+  if (wrapEl) wrapEl.insertBefore(report, $('jtAppSettings') || doc.querySelector('.wrap > .footer-space') || null);
+  var clearArmed = false;
+  function renderReport() {
+    var log = loadLog();
+    var jobs = {}, order = [];
+    log.forEach(function (r) {
+      var k = r.job || r.title || '?';
+      if (!jobs[k]) { jobs[k] = { job: r.job, title: r.title, last: 0, rows: [] }; order.push(k); }
+      jobs[k].rows.push(r); jobs[k].last = Math.max(jobs[k].last, r.last || 0);
+    });
+    order.sort(function (a, b) { return jobs[b].last - jobs[a].last; });
+    var html = '<div class="jt-cardhead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Op times: actual vs estimate</span></div>';
+    if (!order.length) {
+      html += '<p class="jt-rep-empty">Scan a job sheet and time each op with the timer on its bar. When you move to the next op, its time is saved here next to the estimate.</p>';
+    } else {
+      order.slice(0, 10).forEach(function (k) {
+        var j = jobs[k], te = 0, ta = 0;
+        j.rows.sort(function (a, b) { return (parseInt(a.op, 10) || 0) - (parseInt(b.op, 10) || 0); });
+        var d = j.last ? new Date(j.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+        html += '<div class="jt-rep-job"><div class="jt-rep-head"><b>' + esc(j.title || 'Job') + '</b><span>' + esc(j.job || '') + (d ? ' · ' + d : '') + '</span></div>' +
+          '<table class="jt-rep-table"><thead><tr><th>Op</th><th>Estimate</th><th>Actual</th><th>±</th></tr></thead><tbody>';
+        j.rows.forEach(function (r) {
+          te += r.estMs || 0; ta += r.actualMs || 0;
+          var diff = r.estMs ? r.actualMs - r.estMs : null;
+          html += '<tr><td>OP' + esc(r.op) + '</td><td>' + (r.estMs ? hms(r.estMs) : '–') + '</td><td>' + hms(r.actualMs) + '</td>' +
+            '<td class="' + (diff == null ? '' : diff > 0 ? 'over' : 'under') + '">' + (diff == null ? '–' : (diff > 0 ? '+' : '') + hms(diff)) + '</td></tr>';
+        });
+        var td = te ? ta - te : null;
+        html += '</tbody><tfoot><tr><td>Total</td><td>' + (te ? hms(te) : '–') + '</td><td>' + hms(ta) + '</td><td class="' + (td == null ? '' : td > 0 ? 'over' : 'under') + '">' + (td == null ? '–' : (td > 0 ? '+' : '') + hms(td)) + '</td></tr></tfoot></table></div>';
+      });
+      if (order.length > 10) html += '<p class="jt-rep-empty">Showing the 10 most recent jobs. Export includes all ' + order.length + '.</p>';
+      html += '<div class="jt-rep-btns"><button type="button" class="btn btn-outline" data-rep="csv">Export CSV</button><button type="button" class="btn btn-outline" data-rep="clear">' + (clearArmed ? 'Tap again to clear' : 'Clear') + '</button></div>';
+    }
+    report.innerHTML = html;
+  }
+  report.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rep]'); if (!b) return;
+    if (b.getAttribute('data-rep') === 'csv') {
+      var rows = [['Job', 'Job title', 'Part', 'Op', 'Op title', 'Qty', 'Hours per part', 'Estimate (min)', 'Actual (min)', 'Difference (min)', 'Last timed']];
+      loadLog().forEach(function (r) {
+        var e1 = r.estMs ? (r.estMs / 60000).toFixed(1) : '', a1 = (r.actualMs / 60000).toFixed(1);
+        rows.push([r.job, r.title, r.part, 'OP' + r.op, r.opTitle, r.qty, r.runHours == null ? '' : r.runHours, e1, a1, r.estMs ? ((r.actualMs - r.estMs) / 60000).toFixed(1) : '', r.last ? new Date(r.last).toISOString().slice(0, 16).replace('T', ' ') : '']);
+      });
+      var csv = rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+      try { BR.saveFile('jobtimer_op_times.csv', 'text/csv', csv); } catch (err) {}
+      return;
+    }
+    if (!clearArmed) { clearArmed = true; renderReport(); setTimeout(function () { clearArmed = false; renderReport(); }, 3500); return; }
+    clearArmed = false;
+    try { localStorage.removeItem(LOG_KEY); } catch (err) {}
+    renderReport();
+    toast('Op times cleared.');
+  });
+  renderReport();
 
   // Back button closes the picker first
   var origBack = global.__jtBack;

@@ -61,3 +61,20 @@ At sign-in time the app looks up the Google client ID from whichever Firebase pr
 
 You don't need the `google-services.json` file.
 **Play Store:** once Play App Signing is on, also add the SHA-1 of Google's *app signing key* (Play Console → Test and release → App integrity).
+
+## Version 3.0: app-only features
+
+| Feature | Where |
+|---|---|
+| Timer saved across restarts; hooks for the app | `index.html` stopwatch block (`window.JTStopwatch`, key `jt_stopwatch_v1`) |
+| Timer notification with Pause/Resume, estimate-up alert, shift-end reminder | `TimerStore`, `TimerCenter`, `TimerReceiver`, `AppSettings` |
+| Timer widget (timer, today vs target, Start/Pause) | `TimerWidget`, `res/layout/widget_timer.xml` |
+| In-app updates from GitHub releases | `Updater` (+ `REQUEST_INSTALL_PACKAGES`) |
+| Weekly backup to Downloads/JobTimer, share, restore | `Backup`, `native.js` |
+| Live barcode scanner (CameraX + ML Kit); op Fast Entry codes | `BarcodeScanActivity`, `sheetscan.js` (`__jtSheetBarcode`) |
+| Op timer, actual vs estimate log + report/CSV | `sheetscan.js` (keys `jt_op_log_v1`, `jt_sheet_library_v1`) |
+| Glove mode, haptics | `native.js`, `Haptics`, `app.css` (`html.jt-glove`) |
+| App settings card (Analytics tab) | `native.js` |
+
+The website's PWA leftovers (service worker registration, manifest, install button) and the ZXing scanner were removed.
+Work in progress can be pushed to the `dev` branch: `check.yml` compiles it without publishing a release.

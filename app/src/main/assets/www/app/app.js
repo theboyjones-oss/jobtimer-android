@@ -405,6 +405,11 @@
     widget: '<rect x="3" y="8" width="18" height="8" rx="3"/><path d="M7 12h6M16.5 12h1"/>',
     google: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     camera: '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    barcode: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    glove: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 14a1.6 1.6 0 0 1 2.6-1.8L7 13.5"/>',
     offline: '<path d="M4 4l16 16M8.5 8.6A8 8 0 0 0 4 12M12 6a10 10 0 0 1 8.5 4.8M9 15a4 4 0 0 1 5.5-1"/><circle cx="12" cy="19" r="1"/>'
   };
   function ugCard(id, icon, title, body) {
@@ -417,8 +422,9 @@
     '<ul><li><strong>Estimator</strong> (opens first): Daily Target, Job Details &amp; Estimator, Shift / Week Done, Running Total, NPT and Calculator.</li>' +
     '<li><strong>Timer:</strong> the Live Tracking dial and the Machine Setup Timer.</li>' +
     '<li><strong>Presets:</strong> your saved jobs as cards.</li>' +
-    '<li><strong>Analytics:</strong> Weekly Hours, History &amp; Exports, plus App Theme, Language and Customize Windows.</li></ul>' +
-    '<div class="ug-tip-box"><strong>New in the app:</strong> see sections 11–18 at the end of this guide.</div>');
+    '<li><strong>Analytics:</strong> Weekly Hours, History &amp; Exports, Op times, App settings, plus App Theme, Language and Customize Windows.</li></ul>' +
+    '<p>The app also adds a timer in the notification bar, two home-screen widgets, alerts, live barcode scanning, job-sheet scanning, in-app updates, weekly backups and glove mode.</p>' +
+    '<div class="ug-tip-box"><strong>New in the app:</strong> see sections 11–24 at the end of this guide.</div>');
   var UG_NOTES = {
     'ug-stopwatch': '<strong>In the app:</strong> the stopwatch is on the <strong>Timer</strong> tab as the Live Tracking dial (section 12).',
     'ug-gauge': '<strong>In the app:</strong> the bottom dial is replaced by the <strong>Daily Target</strong> card at the top of the Estimator tab. Tap it for today\'s progress. Weekly progress is on the <strong>Analytics</strong> tab under Weekly Hours.',
@@ -438,7 +444,8 @@
       '<li>Tap <strong>Next Part</strong> each time you finish a part. <strong>Parts Timed</strong> counts up, and shows e.g. <code>#2 of 5</code> when the estimator has a number of parts.</li>' +
       '<li>Tap <strong>Pause</strong> to see your <strong>Hourly Output</strong>, measured from your real cycle times. <strong>Resume</strong> carries on, and <strong>Reset</strong> clears the time and the count.</li></ol>' +
       '<ul><li><strong>Est. Finish:</strong> the clock time you\'d finish the estimator\'s job if you started now (now + Total time).</li>' +
-      '<li><strong>Log Rejects:</strong> jumps to the Rejects box on the Estimator tab.</li></ul>') +
+      '<li><strong>Log Rejects:</strong> jumps to the Rejects box on the Estimator tab.</li>' +
+      '<li><strong>Keeps going when you leave the app:</strong> the timer carries on even if Android closes JobTimer, and shows in the notification bar (section 19).</li></ul>') +
     ugCard('ug-app-presets', 'presets', '13. Presets Screen',
       '<ul><li><strong>Tap a card</strong> to load that job into Job Details &amp; Estimator.</li>' +
       '<li><strong>✎</strong> loads it and starts editing on the Estimator tab. Change the details and tap Update.</li>' +
@@ -455,7 +462,8 @@
         '<div class="ug-theme-preview"><strong>Arctic Bento</strong> Bright white tiles, an electric-blue Today tile and a navy tab bar.</div>' +
       '</div>' +
       '<div class="ug-tip-box">Every app theme has a <strong>light</strong> and a <strong>dark</strong> mode. Tap the <strong>sun / moon</strong> button (top right) to switch, and each theme remembers its own choice. Aurora, Carbon, Ember and Midnight start dark; Chrome and Bento start light.</div>') +
-    ugCard('ug-app-widget', 'widget', '15. Home-Screen Widget',
+    ugCard('ug-app-widget', 'widget', '15. Home-Screen Widgets',
+      '<p>There are two slim, full-width widgets: <strong>Job estimator</strong> (below) and <strong>Job timer</strong> (section 19).</p>' +
       '<ol><li>Long-press your home screen, tap <strong>Widgets</strong>, then <strong>JobTimer → Job estimator</strong>, and drag it on. It\'s a slim, full-width bar.</li>' +
       '<li>It shows the current job, its total time and <code>hours × parts</code>.</li>' +
       '<li><strong>Tap the job details</strong> to open a pop-up where you can type the job title, job and op numbers, hours per part and parts. <strong>Save</strong> keeps them, and <strong>+ Add to total</strong> opens JobTimer and adds the job to today.</li>' +
@@ -467,7 +475,7 @@
       '<ul><li><strong>Works offline:</strong> everything is inside the app. Cloud sync catches up when you\'re back online.</li>' +
       '<li><strong>Export CSV / TXT</strong> opens Android\'s <em>Save</em> screen, so you can save to Downloads, Drive and so on.</li>' +
       '<li><strong>Print Report</strong> opens Android printing, where you can print or choose <em>Save as PDF</em>.</li>' +
-      '<li><strong>Barcode scanning</strong> asks for camera permission the first time you use it.</li></ul>') +
+      '<li><strong>Barcode scanning</strong> uses the camera live: point it at the barcode and it reads it straight away, no button to press. It asks for camera permission the first time. <strong>Light on</strong> turns on the torch.</li></ul>') +
     ugCard('ug-app-sheet', 'camera', '18. Scan a Job Sheet',
       '<p>Fill in Job Details &amp; Estimator from a printed job sheet in one go.</p>' +
       '<ol><li>On the Estimator tab, tap <strong>Scan job sheet</strong>, then <strong>Take photo</strong> (or <strong>Choose from gallery</strong>).</li>' +
@@ -478,7 +486,36 @@
       '<li>Check the details, then tap <strong>Add to total</strong> as usual.</li></ol>' +
       '<ul><li><strong>Job title</strong> ← the sheet\'s description · <strong>Job number</strong> ← Job-Suffix · <strong>Op number</strong> ← the operation you pick</li>' +
       '<li><strong>Hours per part</strong> ← that operation\'s Run Time (setup time is ignored) · <strong># of parts</strong> ← Qty · <strong>Notes</strong> ← part number and revision</li></ul>' +
-      '<div class="ug-tip-box">More than one page? Tap <b>+ Add another page</b> in the operation list, or <b>+ Page</b> on the Next op bar, and scan the next page. Its operations join the same job, in order. Scan page 1 first so the job details come from it. An operation with no run time (such as kitting) leaves Hours per part for you to fill in.</div>');
+      '<div class="ug-tip-box">More than one page? Tap <b>+ Add another page</b> in the operation list, or <b>+ Page</b> on the Next op bar, and scan the next page. Its operations join the same job, in order. Scan page 1 first so the job details come from it. An operation with no run time (such as kitting) leaves Hours per part for you to fill in.</div>' +
+      '<p>Every job sheet you scan is remembered (the newest 40), so you can come back to it with an op barcode (section 20).</p>') +
+    ugCard('ug-app-notify', 'timer', '19. Timer in the Notification Bar &amp; Timer Widget',
+      '<ul><li>While the timer is running (or paused part-way), it shows in your phone\'s <strong>notification bar and lock screen</strong>, with the job, the running time and a <strong>Pause / Resume</strong> button. Tap it to open the Timer tab.</li>' +
+      '<li>It keeps counting even if Android closes JobTimer in the background, and a Pause from the notification is there when you open the app.</li>' +
+      '<li><strong>Job timer widget:</strong> long-press your home screen, tap <strong>Widgets → JobTimer → Job timer</strong>. It shows the timer and job, <strong>today\'s hours against your target</strong> with a progress bar, and <strong>Start / Pause</strong>.</li></ul>' +
+      '<div class="ug-tip-box">The first time you start the timer, Android asks whether JobTimer can show notifications. Say <strong>Allow</strong>. You can turn the timer notification off in <strong>Analytics → App settings</strong>.</div>') +
+    ugCard('ug-app-opscan', 'barcode', '20. Op Barcodes &amp; the Op Timer',
+      '<p>Every op on a job sheet has a <strong>Fast Entry</strong> barcode under it (e.g. <code>3759731%00%040</code>).</p>' +
+      '<ul><li>Tap <strong>Scan op barcode</strong> (next to Scan job sheet) and point the camera at it. Only Fast Entry codes are read, so other barcodes nearby are ignored.</li>' +
+      '<li>If you\'ve scanned that job\'s sheet before, the op loads straight away with its title, hours per part and quantity, even days later.</li>' +
+      '<li>If you haven\'t, the job and op numbers are filled in, and you\'re asked to scan the sheet once.</li></ul>' +
+      '<p><strong>Op timer:</strong> the job sheet bar under Add to total has a timer showing this op\'s time against its estimate (hours per part × qty). Tap <strong>Start</strong> when you begin the op. It turns red if you go over.</p>' +
+      '<p>When you tap <strong>Next op</strong>, <strong>←</strong>, pick another op or <strong>Finish job</strong>, the op\'s time is saved and the timer restarts for the next op.</p>') +
+    ugCard('ug-app-report', 'chart', '21. Op Times: Actual vs Estimate',
+      '<p>On the <strong>Analytics</strong> tab, <strong>Op times</strong> lists each job you\'ve timed with the op timer: every op\'s estimate, how long it really took, and the difference (red = over, green = under), with job totals.</p>' +
+      '<ul><li><strong>Export CSV</strong> saves every timed op for Excel or Google Sheets, handy to show which ops always overrun.</li>' +
+      '<li><strong>Clear</strong> (tap twice) empties the list.</li></ul>') +
+    ugCard('ug-app-alerts', 'bell', '22. Alerts',
+      '<p>Set these in <strong>Analytics → App settings</strong>.</p>' +
+      '<ul><li><strong>Alert when the estimate is up:</strong> your phone vibrates and shows an alert when the running timer reaches the estimator\'s total time (hours per part × parts), even with the app closed.</li>' +
+      '<li><strong>Shift-end reminder:</strong> pick a time and the days you work. You get a reminder to tap <strong>Shift done</strong>, unless you\'ve already tapped it that day.</li></ul>' +
+      '<div class="ug-tip-box">If App settings says alerts may arrive a few minutes late, tap <strong>Allow exact alarms</strong> and switch it on for JobTimer.</div>') +
+    ugCard('ug-app-updates', 'download', '23. Updates &amp; Backups',
+      '<ul><li><strong>Updates:</strong> JobTimer checks for a new version when you open it (at most twice a day). When there is one, a banner says <strong>Update available</strong>. Tap <strong>Install</strong>; the first time, Android asks you to allow JobTimer to install apps. Your data stays as it is. You can also check in <strong>Analytics → App settings</strong>.</li>' +
+      '<li><strong>Weekly backup:</strong> once a week, when you open the app, your history, presets, settings and op times are saved to <strong>Downloads/JobTimer</strong>. The newest 8 are kept.</li>' +
+      '<li><strong>Back up now</strong> saves one straight away, <strong>Share</strong> sends a backup by email or to Drive, and <strong>Restore</strong> loads a backup file. Restoring replaces what\'s on this phone, and asks first.</li></ul>') +
+    ugCard('ug-app-glove', 'glove', '24. Glove Mode &amp; Haptics',
+      '<ul><li><strong>Glove mode</strong> (Analytics → App settings) makes buttons, boxes and the tab bar bigger and the text larger, and turns on strong haptic feedback. Easier with work gloves on, or with the phone at arm\'s length.</li>' +
+      '<li><strong>Haptic feedback:</strong> Off, Light or Strong. Every button gives a buzz, so you know the press registered.</li></ul>');
 
   function addGuideSections() {
     var body = $('ugBodyContent');
@@ -495,7 +532,9 @@
       chips.insertAdjacentHTML('beforeend',
         '<a href="#ug-app-tabs">Bottom Tabs</a><a href="#ug-app-live">Live Timer</a><a href="#ug-app-presets">Presets Screen</a>' +
         '<a href="#ug-app-midnight">App Themes</a><a href="#ug-app-widget">Widget</a><a href="#ug-app-google">Google Sign-In</a>' +
-        '<a href="#ug-app-offline">Offline &amp; Exports</a><a href="#ug-app-sheet">Scan Job Sheet</a>');
+        '<a href="#ug-app-offline">Offline &amp; Exports</a><a href="#ug-app-sheet">Scan Job Sheet</a>' +
+        '<a href="#ug-app-notify">Notification Timer</a><a href="#ug-app-opscan">Op Barcodes</a><a href="#ug-app-report">Op Times</a>' +
+        '<a href="#ug-app-alerts">Alerts</a><a href="#ug-app-updates">Updates &amp; Backups</a><a href="#ug-app-glove">Glove Mode</a>');
     }
     var cards = body.querySelectorAll('.ug-card');
     var last = cards[cards.length - 1];

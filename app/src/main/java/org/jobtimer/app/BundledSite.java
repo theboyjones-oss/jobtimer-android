@@ -74,6 +74,7 @@ final class BundledSite {
             + "h.classList.add('jt-app');h.classList.add('jt-th-'+u);if(alt)h.classList.add('jt-alt');h.classList.add(dk?'jt-is-dark':'jt-is-light');}"
             + "if(localStorage.getItem('jt_midnight_mode_v1')==='light')document.documentElement.classList.add('jt-mn-light');"
             + "document.documentElement.classList.add('jt-tabs');document.documentElement.setAttribute('data-jt-tab','estimator');"
+            + "if(localStorage.getItem('jt_glove_v1')==='1')document.documentElement.classList.add('jt-glove');"
             + "}catch(e){}})();</script>\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/app.css\">\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n"
