@@ -728,3 +728,6 @@ html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
 #jtNextOpBar .jt-nextop-list { color: var(--muted); font-size: 12px; }
 #jtSheetPicker .jt-sheet-addpage { display: block; width: 100%; margin-top: 10px; min-height: 46px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--ink); font: 700 14px var(--sans); cursor: pointer; }
 #jtSheetPicker .jt-sheet-addpage:active { background: rgba(var(--accent-rgb, 63, 167, 160), 0.12); }
+
+/* historical average hint under the estimator: hidden in the app */
+#jobHistoryHint { display: none !important; }
