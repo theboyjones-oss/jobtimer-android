@@ -474,7 +474,7 @@
       '<li>Check the details, then tap <strong>Add to total</strong> as usual.</li></ol>' +
       '<ul><li><strong>Job title</strong> ← the sheet\'s description · <strong>Job number</strong> ← Job-Suffix · <strong>Op number</strong> ← the operation you pick</li>' +
       '<li><strong>Hours per part</strong> ← that operation\'s Run Time (setup time is ignored) · <strong># of parts</strong> ← Qty · <strong>Notes</strong> ← part number and revision</li></ul>' +
-      '<div class="ug-tip-box">Two-page sheet? Scan page 1 first. Page 2\'s operations then use page 1\'s job details. An operation with no run time (such as kitting) leaves Hours per part for you to fill in.</div>');
+      '<div class="ug-tip-box">More than one page? Tap <b>+ Add another page</b> in the operation list, or <b>+ Page</b> on the Next op bar, and scan the next page. Its operations join the same job, in order. Scan page 1 first so the job details come from it. An operation with no run time (such as kitting) leaves Hours per part for you to fill in.</div>');
 
   function addGuideSections() {
     var body = $('ugBodyContent');

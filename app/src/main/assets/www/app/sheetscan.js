@@ -156,6 +156,25 @@
   function saveState() { try { if (state) localStorage.setItem(STATE_KEY, JSON.stringify(state)); else localStorage.removeItem(STATE_KEY); } catch (e) {} }
   function hrsText(h) { return h == null ? '' : String(Math.round(h * 1000) / 1000); }
 
+  /* multi-page sheets: "+ Add a page" scans another page into the same job */
+  var addTarget = null;      // 'picker' (job still being chosen) or 'bar' (job in progress)
+  var pickerInfo = null;     // the job shown in the picker
+  function jobBase(n) { return n ? String(n).split('-')[0] : ''; }
+  function mergePage(into, page) {
+    ['jobTitle', 'jobNumber', 'qty', 'part', 'revision'].forEach(function (k) { if (!into[k] && page[k]) into[k] = page[k]; });
+    var added = [];
+    page.ops.forEach(function (o) {
+      var have = null;
+      into.ops.forEach(function (x) { if (String(x.op) === String(o.op)) have = x; });
+      if (have) { ['code', 'title', 'dept'].forEach(function (k) { if (!have[k] && o[k]) have[k] = o[k]; }); if (have.runHours == null && o.runHours != null) have.runHours = o.runHours; }
+      else { into.ops.push(o); added.push(o.op); }
+    });
+    into.ops.sort(function (a, b) { return (parseInt(a.op, 10) || 0) - (parseInt(b.op, 10) || 0); });
+    if (added.length) into.pages = (into.pages || 1) + 1;
+    return added;
+  }
+  function scanAnotherPage(target) { addTarget = target; BR.scanJobSheet(); }
+
   function fillOp(i, quiet) {
     var info = state.info, op = i >= 0 ? info.ops[i] : null;
     state.idx = i >= 0 ? i : null; saveState();
@@ -187,6 +206,7 @@
       bar.id = 'jtNextOpBar';
       add.parentNode.insertBefore(bar, add.nextSibling);
       bar.addEventListener('click', function (e) {
+        if (e.target.closest('.jt-nextop-page')) { scanAnotherPage('bar'); return; }
         if (e.target.closest('.jt-nextop-close')) { state = null; saveState(); renderBar(); toast('Job sheet closed.'); return; }
         if (e.target.closest('.jt-nextop-btn')) {
           if (state.idx < state.info.ops.length - 1) fillOp(state.idx + 1);
@@ -195,18 +215,21 @@
       });
     }
     var ops = state.info.ops, i = state.idx, cur = ops[i], nxt = ops[i + 1];
+    var pg = state.info.pages > 1 ? ' · ' + state.info.pages + ' pages' : '';
     bar.innerHTML =
       '<div class="jt-nextop-info"><span class="jt-nextop-k">' + esc(state.info.jobNumber || 'Job sheet') + '</span>' +
-        '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + '</span></div>' +
+        '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + pg + '</span></div>' +
       '<button type="button" class="btn btn-outline jt-nextop-btn">' +
         (nxt ? 'Next op → <b>OP' + esc(nxt.op) + '</b>' + (nxt.runHours != null ? ' · ' + esc(hrsText(nxt.runHours)) + ' h' : '') : 'Finish job') +
       '</button>' +
+      '<button type="button" class="jt-nextop-page" aria-label="Add another page">+ Page</button>' +
       '<button type="button" class="jt-nextop-close" aria-label="Close job sheet">×</button>';
   }
 
   /* ---- picker: run times are editable before you choose ---- */
   function showPicker(info) {
     closePicker();
+    pickerInfo = info;
     var ops = info.ops;
     var rows = ops.map(function (o, i) {
       var title = o.title || o.dept || 'Operation ' + o.op;
@@ -226,9 +249,11 @@
         (info.jobNumber ? '<span>Job <b>' + esc(info.jobNumber) + '</b></span>' : '') +
         (info.qty ? '<span>Qty <b>' + esc(info.qty) + '</b></span>' : '') +
         (info.part ? '<span>' + esc(info.part) + (info.revision ? ' · Rev ' + esc(info.revision) : '') + '</span>' : '') +
+        (info.pages > 1 ? '<span><b>' + info.pages + '</b> pages</span>' : '') +
       '</div>' +
       (ops.length ? '<div class="jt-sheet-q">Which operation are you doing? <small>Hours per part come from each Run Time; change any you need to.</small></div><div class="jt-sheet-ops">' + rows + '</div>'
                   : '<div class="jt-sheet-q">No operations found on this page, so only the job details will be filled in.</div>') +
+      '<button type="button" class="jt-sheet-addpage">+ Add another page</button>' +
       '<div class="jt-sheet-btns"><button type="button" class="jt-sheet-cancel">Cancel</button>' +
         (ops.length ? '' : '<button type="button" class="jt-sheet-fill">Fill in job details</button>') + '</div>' +
       '</div>';
@@ -240,6 +265,7 @@
     });
     p.addEventListener('click', function (e) {
       if (e.target === p || e.target.closest('.jt-sheet-cancel')) { closePicker(); return; }
+      if (e.target.closest('.jt-sheet-addpage')) { scanAnotherPage('picker'); return; }
       if (e.target.closest('.jt-sheet-hrs')) return;          // editing the hours, not choosing
       state = { info: info, idx: null };
       if (e.target.closest('.jt-sheet-fill')) { fillOp(-1); return; }
@@ -260,6 +286,7 @@
 
   // native → page
   global.__jtSheetResult = function (json, error) {
+    var target = addTarget; addTarget = null;
     if (error) { if (error !== 'cancelled') toast(error); return; }
     var data; try { data = JSON.parse(json); } catch (e) { toast('Couldn\'t read that photo.'); return; }
     var info = parseJobSheet(data);
@@ -267,6 +294,23 @@
     if (!info.jobNumber && !info.part && !info.ops.length) {
       toast('Couldn\'t find a job sheet in that photo. Try again with the whole sheet flat, in frame and well lit.');
       return;
+    }
+    // adding a page to the job in the picker or in progress
+    var into = target === 'bar' && state ? state.info : (target === 'picker' ? pickerInfo : null);
+    if (into) {
+      if (info.jobNumber && into.jobNumber && jobBase(info.jobNumber) !== jobBase(into.jobNumber)) {
+        toast('That page is from job ' + info.jobNumber + ', not ' + into.jobNumber + '. Opening it as a new job.');
+      } else {
+        var curOp = target === 'bar' && state.idx != null ? state.info.ops[state.idx] : null;
+        var added = mergePage(into, info);
+        var msg = added.length ? 'Page ' + into.pages + ' added: OP' + added.join(', OP') + '.'
+          : 'No new operations on that page. It may already be scanned.';
+        if (target === 'bar') {
+          if (curOp) state.idx = state.info.ops.indexOf(curOp);
+          saveState(); renderBar(); toast(msg);
+        } else { showPicker(into); toast(msg); }
+        return;
+      }
     }
     // page 2 of a sheet has no header: borrow page 1's for the same job
     if (lastHeader && (!info.jobTitle || !info.qty) && (!info.jobNumber || info.jobNumber.split('-')[0] === lastHeader.jobNumber.split('-')[0])) {

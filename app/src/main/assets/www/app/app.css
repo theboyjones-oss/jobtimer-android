@@ -715,8 +715,11 @@ html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
 /* Next op bar (under Add to total, while a scanned job sheet is active) */
 #jtNextOpBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding: 10px 8px 10px 12px; border-radius: 16px;
   background: rgba(var(--accent-rgb, 63, 167, 160), 0.10); border: 1px dashed rgba(var(--accent-rgb, 63, 167, 160), 0.55); }
-#jtNextOpBar .jt-nextop-info { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+#jtNextOpBar .jt-nextop-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 #jtNextOpBar .jt-nextop-k { flex: none; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 #jtNextOpBar .jt-nextop-now { font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jtNextOpBar .jt-nextop-page { order: 2; flex: none; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 700 13px var(--sans); cursor: pointer; }
 #jtNextOpBar .jt-nextop-close { order: 2; flex: none; width: 36px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
 #jtNextOpBar .jt-nextop-btn { order: 3; flex: 1 1 100%; width: 100% !important; margin: 0 4px 0 0 !important; min-height: 46px; font-size: 15px; }
+#jtSheetPicker .jt-sheet-addpage { display: block; width: 100%; margin-top: 10px; min-height: 46px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--ink); font: 700 14px var(--sans); cursor: pointer; }
+#jtSheetPicker .jt-sheet-addpage:active { background: rgba(var(--accent-rgb, 63, 167, 160), 0.12); }
