@@ -7,11 +7,10 @@ https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/Job
 
 **Play Store bundle:** https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/JobTimer.aab
 
-**Matching website file:** https://github.com/theboyjones-oss/jobtimer-android/releases/latest/download/index.html — upload it to jobtimer.org to keep the website identical to the app.
 
 ## Where JobTimer's code lives
-`app/src/main/assets/www/index.html` is **the** JobTimer file: the source for both the app and the website.
-- To change JobTimer: edit that file, bump `versionCode` in `app/build.gradle.kts`, push. GitHub builds the new APK, and every release also carries the same `index.html` for the website.
+`app/src/main/assets/www/index.html` is **the** JobTimer page. JobTimer is now app-only: the website is no longer kept in step, so this file can be changed freely.
+- To change JobTimer: edit that file, bump `versionCode` in `app/build.gradle.kts`, push. GitHub builds the new APK.
 - `assets/www/lib/`: Firebase 10.12.2 (app/auth/firestore compat) and ZXing 0.23.0, bundled from npm.
 - `assets/www/fonts/`: Sora, Inter, JetBrains Mono, Lora, Oswald and IBM Plex Sans (Fontsource, latin + latin-ext), replacing Google Fonts.
 - Inside the app the page is still presented as `https://jobtimer.org/`, and the CDN addresses in the HTML are answered from these bundled copies (`BundledSite.java`). That keeps on-phone data, sign-in and the Firebase setup unchanged, and means the HTML needs no app-specific edits.
