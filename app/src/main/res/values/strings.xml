@@ -16,4 +16,10 @@
     <string name="qe_add">+ Add to total</string>
     <string name="qe_saved">Job details saved</string>
     <string name="qe_need_values">Enter hours per part and number of parts first</string>
+    <string name="timer_widget_name">Job timer</string>
+    <string name="timer_widget_description">The timer with Start/Pause, and today\'s progress against your target.</string>
+    <string name="timer_widget_idle">Tap Start to time a job</string>
+    <string name="timer_widget_start">▶ Start</string>
+    <string name="timer_widget_resume">▶ Resume</string>
+    <string name="timer_widget_pause">❚❚ Pause</string>
 </resources>

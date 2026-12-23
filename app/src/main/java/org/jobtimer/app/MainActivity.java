@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.print.PrintAttributes;
@@ -72,6 +74,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -107,6 +110,17 @@ public class MainActivity extends ComponentActivity {
     private ActivityResultLauncher<String> sheetCameraPermission;
     private Uri sheetPhotoUri;
 
+    // Timer notification / widget / alerts, barcode scanner, updates, backups
+    static volatile WeakReference<MainActivity> current = new WeakReference<>(null);
+    private ActivityResultLauncher<String> notifPermission;
+    private ActivityResultLauncher<Intent> barcodeScan;
+    private ActivityResultLauncher<String> barcodeCameraPermission;
+    private ActivityResultLauncher<String> restorePicker;
+    private String pendingScanMode = "field", pendingScanTitle = "";
+    private String pendingTab = null;
+    private File pendingUpdate = null;
+    private boolean updateBusy = false;
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,6 +155,9 @@ public class MainActivity extends ComponentActivity {
         } else {
             webView.loadUrl(START_URL);
         }
+        current = new WeakReference<>(this);
+        TimerCenter.channels(this);
+        TimerCenter.scheduleShift(this);
         handleWidgetIntent(getIntent());
     }
 
@@ -154,6 +171,11 @@ public class MainActivity extends ComponentActivity {
     /* ---------------- Home-screen widget ---------------- */
 
     private void handleWidgetIntent(Intent intent) {
+        if (intent != null && TimerCenter.ACTION_OPEN_TAB.equals(intent.getAction())) {
+            pendingTab = intent.getStringExtra("tab");
+            intent.setAction(Intent.ACTION_MAIN);
+            applyPendingTab();
+        }
         if (intent != null && EstimatorStore.ACTION_ADD_JOB.equals(intent.getAction())) {
             pendingAdd = true;
             intent.setAction(Intent.ACTION_MAIN); // don't re-add on rotation / recreate
@@ -174,6 +196,40 @@ public class MainActivity extends ComponentActivity {
                 Toast.makeText(this, "Couldn't add the job: JobTimer isn't loaded yet", Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void applyPendingTab() {
+        if (!pageReady || webView == null || pendingTab == null) return;
+        String tab = pendingTab;
+        pendingTab = null;
+        webView.evaluateJavascript("window.__jtSwitchTab && window.__jtSwitchTab(" + JSONObject.quote(tab) + ")", null);
+    }
+
+    /** The notification / widget changed the timer: tell the page if it's open. */
+    static void pushTimerToPage() {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            if (!a.pageReady || a.webView == null) return;
+            String json = TimerStore.load(a).toJson();
+            a.webView.evaluateJavascript("window.__jtNativeTimer && window.__jtNativeTimer(" + JSONObject.quote(json) + ")", null);
+        });
+    }
+
+    private void js(String fn, String... args) {
+        if (webView == null) return;
+        StringBuilder sb = new StringBuilder("window.").append(fn).append(" && window.").append(fn).append("(");
+        for (int i = 0; i < args.length; i++) { if (i > 0) sb.append(","); sb.append(JSONObject.quote(args[i] == null ? "" : args[i])); }
+        sb.append(")");
+        runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(sb.toString(), null); });
+    }
+
+    private void askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33 || TimerCenter.canNotify(this)) return;
+        android.content.SharedPreferences p = getSharedPreferences("settings", MODE_PRIVATE);
+        if (p.getBoolean("askedNotif", false)) return;
+        p.edit().putBoolean("askedNotif", true).apply();
+        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     /* ---------------- WebView ---------------- */
@@ -249,6 +305,7 @@ public class MainActivity extends ComponentActivity {
                 if (isInAppHost(Uri.parse(url))) {
                     pageReady = true;
                     applyWidgetChanges();
+                    applyPendingTab();
                 }
             }
         });
@@ -366,6 +423,31 @@ public class MainActivity extends ComponentActivity {
             else sheetResult("", "Camera permission is needed to photograph the job sheet. You can choose a photo from the gallery instead.");
         });
 
+        notifPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            TimerCenter.refresh(this);
+            js("__jtSettingsChanged");
+        });
+        barcodeScan = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Intent d = result.getData();
+            String v = (result.getResultCode() == RESULT_OK && d != null) ? d.getStringExtra("value") : "";
+            js("__jtBarcodeResult", v == null ? "" : v, pendingScanMode);
+        });
+        barcodeCameraPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (granted) launchBarcode();
+            else js("__jtBarcodeResult", "", pendingScanMode, "Camera permission is needed to scan barcodes.");
+        });
+        restorePicker = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri == null) return;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new Exception();
+                byte[] b = readAll(in);
+                if (b.length > 20 * 1024 * 1024) throw new Exception();
+                js("__jtRestoreBackup", new String(b, StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                Toast.makeText(this, "Couldn't read that file.", Toast.LENGTH_LONG).show();
+            }
+        });
+
         cameraPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             PermissionRequest req = pendingCameraRequest;
             pendingCameraRequest = null;
@@ -457,10 +539,193 @@ public class MainActivity extends ComponentActivity {
             runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show());
         }
 
+        /* ----- timer: notification, widget, alerts ----- */
+        @JavascriptInterface
+        public void timerState(String json) {
+            TimerStore s = TimerStore.load(MainActivity.this);
+            boolean took = s.mergeFromPage(json);
+            s.save(MainActivity.this);
+            TimerCenter.refresh(MainActivity.this);
+            if (!took) pushTimerToPage();          // ours is newer: send it back
+            if (s.running) runOnUiThread(MainActivity.this::askNotificationsOnce);
+        }
+
+        @JavascriptInterface
+        public String getTimerState() {
+            return TimerStore.load(MainActivity.this).toJson();
+        }
+
+        @JavascriptInterface
+        public void dayProgress(String total, String target, double pct) {
+            TimerStore s = TimerStore.load(MainActivity.this);
+            s.dayTotal = total == null ? "0:00" : total;
+            s.dayTarget = target == null ? "" : target;
+            s.dayPct = pct;
+            s.save(MainActivity.this);
+            TimerWidget.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void shiftDone() {
+            AppSettings st = AppSettings.load(MainActivity.this);
+            st.shiftDoneDate = TimerCenter.today();
+            st.save(MainActivity.this);
+            androidx.core.app.NotificationManagerCompat.from(MainActivity.this).cancel(TimerCenter.ID_SHIFT);
+        }
+
+        @JavascriptInterface
+        public String getSettings() {
+            AppSettings st = AppSettings.load(MainActivity.this);
+            try {
+                JSONArray days = new JSONArray();
+                for (int i = 0; i < 7; i++) days.put(st.shiftDays[(i + 1) % 7]);   // Mon..Sun
+                return new JSONObject()
+                        .put("timerNotification", st.timerNotification).put("estimateAlert", st.estimateAlert)
+                        .put("shiftReminder", st.shiftReminder)
+                        .put("shiftTime", String.format(Locale.UK, "%02d:%02d", st.shiftHour, st.shiftMinute))
+                        .put("shiftDays", days).put("haptics", st.haptics)
+                        .put("notificationsAllowed", TimerCenter.canNotify(MainActivity.this))
+                        .put("exactAllowed", TimerCenter.exactAllowed(MainActivity.this))
+                        .put("version", appVersion()).toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public void setSettings(String json) {
+            AppSettings st = AppSettings.load(MainActivity.this);
+            st.merge(json);
+            st.save(MainActivity.this);
+            TimerCenter.refresh(MainActivity.this);
+            TimerCenter.scheduleShift(MainActivity.this);
+            if (st.timerNotification || st.estimateAlert || st.shiftReminder) runOnUiThread(MainActivity.this::askNotificationsOnce);
+        }
+
+        @JavascriptInterface
+        public void openSystemSetting(String which) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i;
+                    if ("exact".equals(which) && Build.VERSION.SDK_INT >= 31) {
+                        i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()));
+                    } else if (Build.VERSION.SDK_INT >= 26) {
+                        i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    } else {
+                        i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                    }
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Couldn't open settings", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void haptic(String kind) { Haptics.tap(MainActivity.this, kind == null ? "tap" : kind); }
+
+        @JavascriptInterface
+        public void vibrate(String pattern) { Haptics.pattern(MainActivity.this, pattern); }
+
+        /* ----- barcode scanner ----- */
+        @JavascriptInterface
+        public void scanBarcode(String mode, String title) {
+            runOnUiThread(() -> {
+                pendingScanMode = mode == null ? "field" : mode;
+                pendingScanTitle = title == null ? "Scan barcode" : title;
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchBarcode();
+                else barcodeCameraPermission.launch(Manifest.permission.CAMERA);
+            });
+        }
+
+        /* ----- updates ----- */
+        @JavascriptInterface
+        public void checkUpdate() {
+            new Thread(() -> js("__jtUpdateResult", Updater.check(MainActivity.this)), "jt-update-check").start();
+        }
+
+        @JavascriptInterface
+        public void installUpdate(String url, String size) {
+            if (updateBusy) return;
+            updateBusy = true;
+            new Thread(() -> {
+                try {
+                    long expected = 0;
+                    try { expected = Long.parseLong(size); } catch (Exception ignored) { }
+                    File f = Updater.download(MainActivity.this, url, expected, pct -> js("__jtUpdateProgress", String.valueOf(pct), ""));
+                    runOnUiThread(() -> startInstall(f));
+                } catch (Exception e) {
+                    js("__jtUpdateProgress", "-1", e.getMessage() == null ? "Download failed." : e.getMessage());
+                } finally {
+                    updateBusy = false;
+                }
+            }, "jt-update-download").start();
+        }
+
+        /* ----- backups ----- */
+        @JavascriptInterface
+        public void saveBackup(String json, boolean auto) {
+            new Thread(() -> {
+                try {
+                    String where = Backup.save(MainActivity.this, json);
+                    js("__jtBackupResult", "ok", where, auto ? "auto" : "");
+                } catch (Exception e) {
+                    js("__jtBackupResult", "", e.getMessage() == null ? "Backup failed." : e.getMessage(), auto ? "auto" : "");
+                }
+            }, "jt-backup").start();
+        }
+
+        @JavascriptInterface
+        public void shareBackup(String json) {
+            runOnUiThread(() -> {
+                try { startActivity(Backup.shareIntent(MainActivity.this, json)); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "Couldn't share the backup", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void restoreBackup() {
+            runOnUiThread(() -> {
+                try { restorePicker.launch("*/*"); }
+                catch (Exception e) { Toast.makeText(MainActivity.this, "No file picker available", Toast.LENGTH_LONG).show(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void reload() {
+            runOnUiThread(() -> { if (webView != null) webView.reload(); });
+        }
+
         @JavascriptInterface
         public void googleSignIn(String clientId) {
             runOnUiThread(() -> startGoogleSignIn(clientId));
         }
+    }
+
+    private void launchBarcode() {
+        try {
+            barcodeScan.launch(new Intent(this, BarcodeScanActivity.class)
+                    .putExtra("mode", pendingScanMode).putExtra("title", pendingScanTitle));
+        } catch (Exception e) {
+            js("__jtBarcodeResult", "", pendingScanMode, "Couldn't open the scanner.");
+        }
+    }
+
+    private void startInstall(File f) {
+        if (!Updater.canInstall(this)) {
+            pendingUpdate = f;
+            js("__jtUpdateProgress", "100", "allow");
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                js("__jtUpdateProgress", "-1", "Allow JobTimer to install apps in Android settings, then try again.");
+            }
+            return;
+        }
+        pendingUpdate = null;
+        js("__jtUpdateProgress", "100", "installing");
+        try { startActivity(Updater.installIntent(this, f)); }
+        catch (Exception e) { js("__jtUpdateProgress", "-1", "Couldn't open the installer."); }
     }
 
     /* ---------------- Google sign-in ----------------
@@ -661,6 +926,8 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         applyWidgetChanges(); // pick up anything saved from the widget pop-up while we were in the background
+        pushTimerToPage();    // and any Pause/Resume from the notification or timer widget
+        if (pendingUpdate != null && Updater.canInstall(this)) startInstall(pendingUpdate);
     }
 
     @Override
@@ -678,6 +945,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         if (pendingCameraRequest != null) { pendingCameraRequest.deny(); pendingCameraRequest = null; }
+        if (current.get() == this) current = new WeakReference<>(null);
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }

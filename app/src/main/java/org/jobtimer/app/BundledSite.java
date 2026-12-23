@@ -17,13 +17,12 @@ import java.util.regex.Pattern;
  *
  * The page is still presented at https://jobtimer.org/ inside the app, so everything stored on the
  * phone (history, presets, settings, sign-in) and the Firebase setup carry over unchanged. The
- * libraries the page loads from CDNs (Firebase, ZXing scanner, Google Fonts) are answered from the
+ * libraries the page loads from CDNs (Firebase, Google Fonts) are answered from the
  * bundled copies too, so the app works fully offline from the very first launch. Only cloud sync
  * and Google sign-in use the internet.
  */
 final class BundledSite {
 
-    private static final Pattern ZXING = Pattern.compile("^/npm/@zxing/library(@[^/]+)?/umd/index(\\.min)?\\.js$");
     private static final Pattern FIREBASE = Pattern.compile("^/firebasejs/[^/]+/(firebase-(app|auth|firestore)-compat\\.js)$");
 
     private BundledSite() { }
@@ -56,9 +55,6 @@ final class BundledSite {
             java.util.regex.Matcher m = FIREBASE.matcher(path);
             if (m.matches()) return asset(ctx, "www/lib/" + m.group(1), "application/javascript", false);
         }
-        if (host.equals("cdn.jsdelivr.net") && ZXING.matcher(path).matches()) {
-            return asset(ctx, "www/lib/zxing-library.min.js", "application/javascript", false);
-        }
         if (host.equals("fonts.googleapis.com") && path.startsWith("/css")) {
             return asset(ctx, "www/fonts/fonts.css", "text/css", false);
         }
@@ -83,6 +79,7 @@ final class BundledSite {
             + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/tour.css\">\n";   // help-bubble tour (remove with tour.js)
     static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n"
+            + "<script src=\"/__app/app/native.js\"></script>\n"
             + "<script src=\"/__app/app/sheetscan.js\"></script>\n"
             + "<script src=\"/__app/app/tour.js\"></script>\n";   // help-bubble tour (remove with tour.css)
 

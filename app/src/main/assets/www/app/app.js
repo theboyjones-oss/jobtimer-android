@@ -228,7 +228,10 @@
   var swStart = $('stopwatchStartBtn'), swStop = $('stopwatchStopBtn'), swReset = $('stopwatchResetBtn');
   var swClock = $('stopwatchClock'), swParts = $('stopwatchPartsInput'), swRate = $('hourlyOutputVal');
   function running() { return !!(swStart && swStart.disabled); }
-  function clockSecs(txt) { var m = /^(\d+):(\d+)(?:\.(\d))?/.exec(txt || ''); return m ? (+m[1]) * 60 + (+m[2]) + (+(m[3] || 0)) / 10 : 0; }
+  function clockSecs(txt) {
+    var h = /^(\d+):(\d+):(\d+)$/.exec(txt || ''); if (h) return (+h[1]) * 3600 + (+h[2]) * 60 + (+h[3]);
+    var m = /^(\d+):(\d+)(?:\.(\d))?/.exec(txt || ''); return m ? (+m[1]) * 60 + (+m[2]) + (+(m[3] || 0)) / 10 : 0;
+  }
   function estMinutes() {
     var r = $('estResult'); var m = /(\d+):(\d{2})/.exec(r ? r.textContent : '');
     return m ? (+m[1]) * 60 + (+m[2]) : 0;

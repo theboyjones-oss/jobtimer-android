@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#3fa7a0">
 <title>Job Timer</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Segoe+UI:wght@400;600;700&family=Lora:wght@500;600;700&display=swap');
   @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700;800&display=swap');
@@ -1368,14 +1366,6 @@
 
 <div id="printArea"></div>
 
-<!-- PWA Registration -->
-<script>
-  (function initPWA() {
-    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-      navigator.serviceWorker.register('sw.js').catch(function(){ });
-    }
-  })();
-</script>
 
 <div class="wrap">
 
@@ -1406,9 +1396,6 @@
       <button class="icon-btn icon-btn-theme" id="themeToggle" type="button" aria-label="Toggle dark mode" data-i18n-aria="theme_toggle_label">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"></path></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-      </button>
-      <button class="icon-btn" id="installAppBtn" type="button" aria-label="Install App" data-i18n-aria="install_app_label" style="display: none; color: var(--teal);">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
       </button>
     </div>
   </div>
@@ -1888,23 +1875,6 @@
   </div>
 </div>
 
-<div class="scanner-overlay" id="scannerOverlay" style="display:none;">
-  <div class="scanner-box">
-    <div class="scanner-header">
-      <span id="scannerTitle" data-i18n="scanner_title_default">Scan barcode</span>
-      <button type="button" class="scanner-close" id="scannerCloseBtn" aria-label="Close scanner">✕</button>
-    </div>
-    <div class="scanner-video-wrap">
-      <video id="scannerVideo" autoplay playsinline muted></video>
-      <div class="scanner-frame"></div>
-    </div>
-    <div class="scanner-status" id="scannerStatus" data-i18n="scanner_status">Line up the barcode, then tap Capture</div>
-    <button type="button" class="btn btn-primary" id="scannerCaptureBtn" style="margin-top:0;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"></circle><path d="M9 6h6l1.5-2h-9z"></path></svg>
-      <span data-i18n="capture_btn">Capture</span>
-    </button>
-  </div>
-</div>
 
 <!-- About Job Timer Modal -->
 <div class="scanner-overlay" id="aboutModalOverlay" style="display:none; z-index: 1000;">
@@ -2348,7 +2318,8 @@
 
   function triggerFeedback(type = 'success') {
     try {
-      if (navigator.vibrate) navigator.vibrate(type === 'success' ? [30] : [50, 50, 50]);
+      if (window.JobTimerAndroid && JobTimerAndroid.haptic) JobTimerAndroid.haptic(type);
+      else if (navigator.vibrate) navigator.vibrate(type === 'success' ? [30] : [50, 50, 50]);
     } catch(e) { }
   }
 
@@ -3018,104 +2989,35 @@
 
   // ---------- Barcode scanning ----------
   (function setupBarcodeScanner(){
-    const scanJobTitleBtn = document.getElementById('scanJobTitleBtn');
-    const scanJobNumberBtn = document.getElementById('scanJobNumberBtn');
-    const scanOpNumberBtn = document.getElementById('scanOpNumberBtn');
-    const overlay = document.getElementById('scannerOverlay');
-    const video = document.getElementById('scannerVideo');
-    const titleEl = document.getElementById('scannerTitle');
-    const statusEl = document.getElementById('scannerStatus');
-    const closeBtn = document.getElementById('scannerCloseBtn');
-    const captureBtn = document.getElementById('scannerCaptureBtn');
-    if(!scanJobTitleBtn || !scanJobNumberBtn || !overlay || !video || !captureBtn) return;
-
-    let activeInput = null, stream = null, zxingReader = null, stopped = true, capturing = false;
-
-    function setStatus(msg, isError){ statusEl.textContent = msg; statusEl.classList.toggle('is-error', !!isError); }
-
-    function loadZXingScript(){
-      return new Promise((resolve, reject) => {
-        if(window.ZXing){ resolve(window.ZXing); return; }
-        const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@latest/umd/index.min.js';
-        s.onload = () => window.ZXing ? resolve(window.ZXing) : reject(new Error('load-failed'));
-        s.onerror = () => reject(new Error('load-failed'));
-        document.head.appendChild(s);
+    // The app's own live scanner (camera + on-phone barcode reader); results come back via window.__jtBarcodeResult
+    const map = [['scanJobTitleBtn', jobTitleInput, 'job_title_label'], ['scanJobNumberBtn', jobNumberInput, 'job_number_label'], ['scanOpNumberBtn', opNumberInput, 'op_number_label']];
+    window.__jtScanTarget = null;
+    map.forEach(([id, input, labelKey]) => {
+      const b = document.getElementById(id);
+      if (!b || !input) return;
+      b.addEventListener('click', () => {
+        if (!(window.JobTimerAndroid && JobTimerAndroid.scanBarcode)) return;
+        window.__jtScanTarget = input;
+        const label = (window.t && window.t(labelKey)) || labelKey;
+        JobTimerAndroid.scanBarcode('field', 'Scan barcode: ' + label);
       });
-    }
-
-    function handleResult(text){
-      if(stopped || !activeInput) return;
+    });
+    // fill the field that asked (sheetscan.js handles job-sheet op barcodes first)
+    window.__jtFillScanned = function (text) {
+      const input = window.__jtScanTarget; window.__jtScanTarget = null;
       let clean = String(text || '').trim().slice(0, 120);
-      if(!clean) return;
-
+      if (!clean || !input) return;
       if (clean.includes('|')) {
         const parts = clean.split('|');
-        if (document.getElementById('jobNumber')) document.getElementById('jobNumber').value = parts[0].trim();
-        if (document.getElementById('jobTitle')) document.getElementById('jobTitle').value = parts[1].trim();
+        jobNumberInput.value = parts[0].trim();
+        jobTitleInput.value = (parts[1] || '').trim();
+        jobNumberInput.dispatchEvent(new Event('input', { bubbles: true }));
       } else {
-        activeInput.value = clean.slice(0, 60);
+        input.value = clean.slice(0, 60);
       }
-      activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-      triggerFeedback('success'); closeScanner();
-    }
-
-    function grabFrame(){
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas;
-    }
-
-    async function scanBarcodeFromCanvas(canvas){
-      if('BarcodeDetector' in window){
-        const detector = new window.BarcodeDetector({ formats: ['qr_code','code_128','code_39','code_93','ean_13','ean_8','upc_a','upc_e','codabar','itf','pdf417','data_matrix','aztec'] });
-        const codes = await detector.detect(canvas);
-        if(codes && codes.length) return codes[0].rawValue;
-        return null;
-      }
-      const ZXing = await loadZXingScript();
-      if(stopped) return null;
-      if(!zxingReader) zxingReader = new ZXing.BrowserMultiFormatReader();
-      const result = await zxingReader.decodeFromImageUrl(canvas.toDataURL('image/png'));
-      return result ? result.getText() : null;
-    }
-
-    async function captureAndScan(){
-      if(stopped || capturing || !video.videoWidth) return;
-      capturing = true; captureBtn.disabled = true; setStatus((window.t && window.t('scan_scanning_status')) || 'Scanning…');
-      try{
-        const code = await scanBarcodeFromCanvas(grabFrame());
-        if(code){ handleResult(code); return; }
-        setStatus((window.t && window.t('scan_no_barcode_retry')) || 'No barcode found — line it up and tap Capture again.', true);
-      }catch(err){ setStatus((window.t && window.t('scan_no_barcode')) || 'No barcode found.', true); }finally{ capturing = false; captureBtn.disabled = false; }
-    }
-
-    async function openScanner(input, labelKey){
-      activeInput = input; stopped = false; captureBtn.disabled = false; capturing = false;
-      const label = (window.t && window.t(labelKey)) || labelKey;
-      const scanTitle = (window.t && window.t('scanner_title_default')) || 'Scan barcode';
-      setStatus((window.t && window.t('scanner_status')) || 'Line up the barcode, then tap Capture'); titleEl.textContent = `${scanTitle} — ${label}`; overlay.style.display = 'flex';
-      try{
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if(stopped){ stream.getTracks().forEach(t => t.stop()); return; }
-        video.srcObject = stream; await video.play();
-      }catch(err){ setStatus((window.t && window.t('scan_camera_denied')) || 'Camera access denied or unavailable.', true); }
-    }
-
-    function closeScanner(){
-      stopped = true; capturing = false; captureBtn.disabled = false; overlay.style.display = 'none';
-      if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
-      video.pause(); video.srcObject = null; zxingReader = null; activeInput = null;
-    }
-
-    scanJobTitleBtn.addEventListener('click', () => openScanner(jobTitleInput, 'job_title_label'));
-    scanJobNumberBtn.addEventListener('click', () => openScanner(jobNumberInput, 'job_number_label'));
-    if(scanOpNumberBtn) scanOpNumberBtn.addEventListener('click', () => openScanner(opNumberInput, 'op_number_label'));
-    captureBtn.addEventListener('click', captureAndScan);
-    closeBtn.addEventListener('click', closeScanner);
-    overlay.addEventListener('click', (e) => { if(e.target === overlay) closeScanner(); });
-    document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && overlay.style.display !== 'none') closeScanner(); });
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      triggerFeedback('success');
+    };
   })();
 
   function escapeHtml(str){ return String(str).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch])); }
@@ -3837,79 +3739,97 @@
     const outputValEl = document.getElementById('hourlyOutputVal');
     const statusEl = document.getElementById('hourlyOutputStatus');
 
-    let startTime = 0;
-    let elapsedMs = 0;
+    // State is saved, so the timer keeps counting if Android closes the app,
+    // and the notification / widget can pause and resume it.
+    const SW_KEY = 'jt_stopwatch_v1';
+    let startTime = 0;      // when the current run started (epoch ms)
+    let elapsedMs = 0;      // time banked before the current run
     let timerInterval = null;
     let isRunning = false;
+    let updatedAt = 0;
+    const listeners = [];
 
-    function updateTimerDisplay() {
-      const currentMs = isRunning ? elapsedMs + (Date.now() - startTime) : elapsedMs;
-      const totalSecs = Math.floor(currentMs / 1000);
-      const mins = Math.floor(totalSecs / 60);
-      const secs = totalSecs % 60;
-      const tenths = Math.floor((currentMs % 1000) / 100);
-      
-      clockEl.textContent = `${pad(mins)}:${pad(secs)}.${tenths}`;
-
-      if (isRunning && currentMs > 0) {
-        const parts = parseFloat(partsInput.value) || 1;
-        const hoursWorked = currentMs / (1000 * 60 * 60);
-        const partsPerHour = Math.round(parts / hoursWorked);
-        outputValEl.textContent = partsPerHour.toLocaleString();
-      }
+    function currentMs() { return isRunning ? elapsedMs + (Date.now() - startTime) : elapsedMs; }
+    function fmtClock(ms) {
+      const totalSecs = Math.floor(ms / 1000);
+      const h = Math.floor(totalSecs / 3600), mins = Math.floor((totalSecs % 3600) / 60), secs = totalSecs % 60;
+      if (h > 0) return `${h}:${pad(mins)}:${pad(secs)}`;
+      return `${pad(mins)}:${pad(secs)}.${Math.floor((ms % 1000) / 100)}`;
     }
-
-    startBtn.addEventListener('click', () => {
-      if (isRunning) return;
-      isRunning = true;
-      startTime = Date.now();
-      timerInterval = setInterval(updateTimerDisplay, 100);
-      startBtn.disabled = true;
-      stopBtn.disabled = false;
-      statusEl.textContent = "Timing in progress...";
-      triggerFeedback('success');
-    });
-
-    stopBtn.addEventListener('click', () => {
-      if (!isRunning) return;
-      isRunning = false;
-      clearInterval(timerInterval);
-      elapsedMs += Date.now() - startTime;
-      updateTimerDisplay();
-
+    function showRate(ms, final) {
       const parts = parseFloat(partsInput.value) || 1;
-      const hoursWorked = elapsedMs / (1000 * 60 * 60);
-      const finalPartsPerHour = hoursWorked > 0 ? Math.round(parts / hoursWorked) : 0;
-
-      outputValEl.textContent = finalPartsPerHour.toLocaleString();
-      statusEl.textContent = `Measured rate based on ${parts} part(s)`;
-
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      triggerFeedback('success');
-    });
-
-    resetBtn.addEventListener('click', () => {
-      isRunning = false;
-      clearInterval(timerInterval);
-      elapsedMs = 0;
+      const hoursWorked = ms / (1000 * 60 * 60);
+      outputValEl.textContent = (hoursWorked > 0 ? Math.round(parts / hoursWorked) : 0).toLocaleString();
+      if (final) statusEl.textContent = `Measured rate based on ${parts} part(s)`;
+    }
+    function updateTimerDisplay() {
+      const ms = currentMs();
+      clockEl.textContent = fmtClock(ms);
+      if (isRunning && ms > 0) showRate(ms, false);
+    }
+    function render() {
+      clearInterval(timerInterval); timerInterval = null;
+      if (isRunning) timerInterval = setInterval(updateTimerDisplay, 100);
+      startBtn.disabled = isRunning;
+      stopBtn.disabled = !isRunning;
+      updateTimerDisplay();
+      if (isRunning) statusEl.textContent = "Timing in progress...";
+      else if (elapsedMs > 0) showRate(elapsedMs, true);
+      else { outputValEl.textContent = "0"; statusEl.textContent = (window.t && window.t('press_start_status')) || "Press start to begin timing"; }
+    }
+    function state() { return { running: isRunning, startTime: startTime, elapsedMs: elapsedMs, updatedAt: updatedAt, parts: parseFloat(partsInput.value) || 1 }; }
+    function save(fromNative) {
+      if (!fromNative) updatedAt = Date.now();
+      try { localStorage.setItem(SW_KEY, JSON.stringify(state())); } catch (e) {}
+      const st = state();
+      listeners.forEach(fn => { try { fn(st, !!fromNative); } catch (e) {} });
+    }
+    function start(at) {
+      if (isRunning) return;
+      isRunning = true; startTime = at || Date.now();
+      render(); save();
+    }
+    function pause(at) {
+      if (!isRunning) return;
+      isRunning = false; elapsedMs += (at || Date.now()) - startTime;
+      render(); save();
+    }
+    function reset() {
+      isRunning = false; elapsedMs = 0; startTime = 0;
       partsInput.value = "1";
       clockEl.textContent = "00:00.0";
-      outputValEl.textContent = "0";
-      statusEl.textContent = (window.t && window.t('press_start_status')) || "Press start to begin timing";
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      triggerFeedback('error');
-    });
+      render(); save();
+    }
+    // a newer state from the notification / widget
+    function adopt(st) {
+      if (!st || !(st.updatedAt > updatedAt)) return false;
+      isRunning = !!st.running; startTime = +st.startTime || 0; elapsedMs = +st.elapsedMs || 0; updatedAt = st.updatedAt;
+      render(); save(true);
+      return true;
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(SW_KEY) || 'null');
+      if (saved) {
+        isRunning = !!saved.running; startTime = +saved.startTime || 0; elapsedMs = +saved.elapsedMs || 0; updatedAt = +saved.updatedAt || 0;
+        if (saved.parts) partsInput.value = saved.parts;
+      }
+    } catch (e) {}
+    render();
+
+    window.JTStopwatch = {
+      state: state, elapsed: currentMs, isRunning: () => isRunning, format: fmtClock,
+      start: start, pause: pause, reset: reset, adopt: adopt,
+      on: fn => listeners.push(fn)
+    };
+
+    startBtn.addEventListener('click', () => { if (isRunning) return; start(); triggerFeedback('success'); });
+    stopBtn.addEventListener('click', () => { if (!isRunning) return; pause(); triggerFeedback('success'); });
+    resetBtn.addEventListener('click', () => { reset(); triggerFeedback('error'); });
 
     partsInput.addEventListener('input', () => {
-      if (!isRunning && elapsedMs > 0) {
-        const parts = parseFloat(partsInput.value) || 1;
-        const hoursWorked = elapsedMs / (1000 * 60 * 60);
-        const finalPartsPerHour = hoursWorked > 0 ? Math.round(parts / hoursWorked) : 0;
-        outputValEl.textContent = finalPartsPerHour.toLocaleString();
-        statusEl.textContent = `Measured rate based on ${parts} part(s)`;
-      }
+      if (!isRunning && elapsedMs > 0) showRate(elapsedMs, true);
+      try { localStorage.setItem(SW_KEY, JSON.stringify(state())); } catch (e) {}
     });
   })();
 
@@ -3985,36 +3905,6 @@
       window.print();
     });
   }
-
-  // --- Install Button Logic ---
-  (function setupInstallButton() {
-    let deferredPrompt;
-    const installAppBtn = document.getElementById('installAppBtn');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if(installAppBtn) installAppBtn.style.display = 'flex';
-    });
-
-    if(installAppBtn) {
-      installAppBtn.addEventListener('click', async () => {
-        if(deferredPrompt) {
-          deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          if (outcome === 'accepted') {
-            installAppBtn.style.display = 'none';
-          }
-          deferredPrompt = null;
-        }
-      });
-    }
-
-    window.addEventListener('appinstalled', () => {
-      if(installAppBtn) installAppBtn.style.display = 'none';
-      deferredPrompt = null;
-    });
-  })();
 
   // --- Calculator Logic ---
   (function setupCalculator() {
