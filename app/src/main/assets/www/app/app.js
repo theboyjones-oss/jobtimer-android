@@ -469,7 +469,8 @@
       '<p>Fill in Job Details &amp; Estimator from a printed job sheet in one go.</p>' +
       '<ol><li>On the Estimator tab, tap <strong>Scan job sheet</strong>, then <strong>Take photo</strong> (or <strong>Choose from gallery</strong>).</li>' +
       '<li>Photograph the whole sheet, flat and well lit. It\'s read on your phone, so nothing is sent anywhere and no signal is needed.</li>' +
-      '<li>Tap the operation you\'re doing. Each one shows its run time.</li>' +
+      '<li>Each operation shows its Hours per part, read from the sheet\'s Run Time. Change any that need it, then tap the operation you\'re doing.</li>' +
+      '<li>When that op is done and added to your total, tap <b>Next op</b> under Add to total. It loads the next operation with the same job details. On the last op it says <b>Finish job</b>; the × closes the job sheet.</li>' +
       '<li>Check the details, then tap <strong>Add to total</strong> as usual.</li></ol>' +
       '<ul><li><strong>Job title</strong> ← the sheet\'s description · <strong>Job number</strong> ← Job-Suffix · <strong>Op number</strong> ← the operation you pick</li>' +
       '<li><strong>Hours per part</strong> ← that operation\'s Run Time (setup time is ignored) · <strong># of parts</strong> ← Qty · <strong>Notes</strong> ← part number and revision</li></ul>' +

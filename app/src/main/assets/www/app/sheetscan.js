@@ -149,33 +149,73 @@
     if (head && head.nextSibling) est.insertBefore(btn, head.nextSibling); else est.insertBefore(btn, est.firstChild);
   }
 
-  function fill(info, op) {
+  /* the scanned job stays active (and survives a restart) so "Next op" can step through its operations */
+  var STATE_KEY = 'jt_sheet_job_v1';
+  var state = null;
+  try { state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
+  function saveState() { try { if (state) localStorage.setItem(STATE_KEY, JSON.stringify(state)); else localStorage.removeItem(STATE_KEY); } catch (e) {} }
+  function hrsText(h) { return h == null ? '' : String(Math.round(h * 1000) / 1000); }
+
+  function fillOp(i, quiet) {
+    var info = state.info, op = i >= 0 ? info.ops[i] : null;
+    state.idx = i >= 0 ? i : null; saveState();
     setField('jobTitle', info.jobTitle);
     setField('jobNumber', info.jobNumber);
     setField('opNumber', op ? 'OP' + op.op : '');
-    if (op && op.runHours != null) setField('estHours', op.runHours);
+    setField('estHours', op && op.runHours != null ? hrsText(op.runHours) : '');
     if (info.qty) setField('estParts', info.qty);
     var notes = [info.part, info.revision ? 'Rev ' + info.revision : ''].filter(Boolean).join(' ');
-    if (notes) setField('jobNotes', notes);
+    setField('jobNotes', notes);
     closePicker();
     if (global.__jtSwitchTab) global.__jtSwitchTab('estimator');
+    renderBar();
     var t = $('estResult');
     setTimeout(function () { if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
-    toast(op && op.runHours == null ? 'Filled in. This operation has no run time, so enter hours per part.' : 'Filled in from the job sheet. Check it, then tap Add to total.');
+    if (!quiet) toast(op && op.runHours == null ? 'OP' + op.op + ' has no run time. Enter hours per part, then tap Add to total.'
+      : (op ? 'OP' + op.op + ' filled in. Check it, then tap Add to total.' : 'Job details filled in.'));
   }
 
   function closePicker() { var p = $('jtSheetPicker'); if (p) p.remove(); }
 
+  /* ---- Next op bar, just under Add to total ---- */
+  function renderBar() {
+    var bar = $('jtNextOpBar');
+    var add = $('addTotalBtn');
+    if (!state || !state.info || !state.info.ops.length || state.idx == null || !add) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = doc.createElement('div');
+      bar.id = 'jtNextOpBar';
+      add.parentNode.insertBefore(bar, add.nextSibling);
+      bar.addEventListener('click', function (e) {
+        if (e.target.closest('.jt-nextop-close')) { state = null; saveState(); renderBar(); toast('Job sheet closed.'); return; }
+        if (e.target.closest('.jt-nextop-btn')) {
+          if (state.idx < state.info.ops.length - 1) fillOp(state.idx + 1);
+          else { state = null; saveState(); renderBar(); toast('Job sheet finished.'); }
+        }
+      });
+    }
+    var ops = state.info.ops, i = state.idx, cur = ops[i], nxt = ops[i + 1];
+    bar.innerHTML =
+      '<div class="jt-nextop-info"><span class="jt-nextop-k">' + esc(state.info.jobNumber || 'Job sheet') + '</span>' +
+        '<span class="jt-nextop-now"><b>OP' + esc(cur.op) + '</b> · op ' + (i + 1) + ' of ' + ops.length + '</span></div>' +
+      '<button type="button" class="btn btn-outline jt-nextop-btn">' +
+        (nxt ? 'Next op → <b>OP' + esc(nxt.op) + '</b>' + (nxt.runHours != null ? ' · ' + esc(hrsText(nxt.runHours)) + ' h' : '') : 'Finish job') +
+      '</button>' +
+      '<button type="button" class="jt-nextop-close" aria-label="Close job sheet">×</button>';
+  }
+
+  /* ---- picker: run times are editable before you choose ---- */
   function showPicker(info) {
     closePicker();
     var ops = info.ops;
     var rows = ops.map(function (o, i) {
       var title = o.title || o.dept || 'Operation ' + o.op;
       var sub = [o.code, o.title && o.dept ? o.dept : ''].filter(Boolean).join(' · ');
-      var hrs = o.runHours != null ? o.runHours.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' h' : 'no run time';
-      return '<button type="button" class="jt-sheet-op" data-i="' + i + '"><span class="jt-sheet-opn">OP ' + esc(o.op) + '</span>' +
-        '<span class="jt-sheet-opt"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-        '<span class="jt-sheet-oph' + (o.runHours == null ? ' none' : '') + '">' + esc(hrs) + '</span></button>';
+      return '<div class="jt-sheet-op" data-i="' + i + '">' +
+        '<button type="button" class="jt-sheet-pick" data-i="' + i + '"><span class="jt-sheet-opn">OP ' + esc(o.op) + '</span>' +
+          '<span class="jt-sheet-opt"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>' +
+        '<label class="jt-sheet-hrs"><span>hrs/part</span><input type="number" inputmode="decimal" step="0.001" min="0" data-i="' + i + '" value="' + esc(hrsText(o.runHours)) + '" placeholder="–"></label>' +
+      '</div>';
     }).join('');
     var p = doc.createElement('div');
     p.id = 'jtSheetPicker';
@@ -187,19 +227,36 @@
         (info.qty ? '<span>Qty <b>' + esc(info.qty) + '</b></span>' : '') +
         (info.part ? '<span>' + esc(info.part) + (info.revision ? ' · Rev ' + esc(info.revision) : '') + '</span>' : '') +
       '</div>' +
-      (ops.length ? '<div class="jt-sheet-q">Which operation are you doing?</div><div class="jt-sheet-ops">' + rows + '</div>'
+      (ops.length ? '<div class="jt-sheet-q">Which operation are you doing? <small>Hours per part come from each Run Time; change any you need to.</small></div><div class="jt-sheet-ops">' + rows + '</div>'
                   : '<div class="jt-sheet-q">No operations found on this page, so only the job details will be filled in.</div>') +
       '<div class="jt-sheet-btns"><button type="button" class="jt-sheet-cancel">Cancel</button>' +
         (ops.length ? '' : '<button type="button" class="jt-sheet-fill">Fill in job details</button>') + '</div>' +
       '</div>';
     doc.body.appendChild(p);
+    p.addEventListener('input', function (e) {
+      var inp = e.target.closest('.jt-sheet-hrs input'); if (!inp) return;
+      var v = parseFloat(String(inp.value).replace(',', '.'));
+      ops[parseInt(inp.getAttribute('data-i'), 10)].runHours = isFinite(v) && v > 0 ? v : null;
+    });
     p.addEventListener('click', function (e) {
       if (e.target === p || e.target.closest('.jt-sheet-cancel')) { closePicker(); return; }
-      if (e.target.closest('.jt-sheet-fill')) { fill(info, null); return; }
+      if (e.target.closest('.jt-sheet-hrs')) return;          // editing the hours, not choosing
+      state = { info: info, idx: null };
+      if (e.target.closest('.jt-sheet-fill')) { fillOp(-1); return; }
       var b = e.target.closest('.jt-sheet-op');
-      if (b) fill(info, ops[parseInt(b.getAttribute('data-i'), 10)]);
+      if (b) fillOp(parseInt(b.getAttribute('data-i'), 10));
     });
   }
+
+  // a change you make to Hours per part is remembered for that operation
+  var hoursField = $('estHours');
+  if (hoursField) hoursField.addEventListener('input', function () {
+    if (!state || state.idx == null || state.idx < 0) return;
+    var op = state.info.ops[state.idx]; if (!op) return;
+    var v = parseFloat(String(hoursField.value).replace(',', '.'));
+    if (isFinite(v) && v > 0) { op.runHours = v; saveState(); }
+  });
+  renderBar();
 
   // native → page
   global.__jtSheetResult = function (json, error) {
