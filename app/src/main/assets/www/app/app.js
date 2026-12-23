@@ -401,6 +401,7 @@
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     widget: '<rect x="3" y="8" width="18" height="8" rx="3"/><path d="M7 12h6M16.5 12h1"/>',
     google: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    camera: '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
     offline: '<path d="M4 4l16 16M8.5 8.6A8 8 0 0 0 4 12M12 6a10 10 0 0 1 8.5 4.8M9 15a4 4 0 0 1 5.5-1"/><circle cx="12" cy="19" r="1"/>'
   };
   function ugCard(id, icon, title, body) {
@@ -414,7 +415,7 @@
     '<li><strong>Timer:</strong> the Live Tracking dial and the Machine Setup Timer.</li>' +
     '<li><strong>Presets:</strong> your saved jobs as cards.</li>' +
     '<li><strong>Analytics:</strong> Weekly Hours, History &amp; Exports, plus App Theme, Language and Customize Windows.</li></ul>' +
-    '<div class="ug-tip-box"><strong>New in the app:</strong> see sections 11–17 at the end of this guide.</div>');
+    '<div class="ug-tip-box"><strong>New in the app:</strong> see sections 11–18 at the end of this guide.</div>');
   var UG_NOTES = {
     'ug-stopwatch': '<strong>In the app:</strong> the stopwatch is on the <strong>Timer</strong> tab as the Live Tracking dial (section 12).',
     'ug-gauge': '<strong>In the app:</strong> the bottom dial is replaced by the <strong>Daily Target</strong> card at the top of the Estimator tab. Tap it for today\'s progress. Weekly progress is on the <strong>Analytics</strong> tab under Weekly Hours.',
@@ -463,7 +464,16 @@
       '<ul><li><strong>Works offline:</strong> everything is inside the app. Cloud sync catches up when you\'re back online.</li>' +
       '<li><strong>Export CSV / TXT</strong> opens Android\'s <em>Save</em> screen, so you can save to Downloads, Drive and so on.</li>' +
       '<li><strong>Print Report</strong> opens Android printing, where you can print or choose <em>Save as PDF</em>.</li>' +
-      '<li><strong>Barcode scanning</strong> asks for camera permission the first time you use it.</li></ul>');
+      '<li><strong>Barcode scanning</strong> asks for camera permission the first time you use it.</li></ul>') +
+    ugCard('ug-app-sheet', 'camera', '18. Scan a Job Sheet',
+      '<p>Fill in Job Details &amp; Estimator from a printed job sheet in one go.</p>' +
+      '<ol><li>On the Estimator tab, tap <strong>Scan job sheet</strong>, then <strong>Take photo</strong> (or <strong>Choose from gallery</strong>).</li>' +
+      '<li>Photograph the whole sheet, flat and well lit. It\'s read on your phone, so nothing is sent anywhere and no signal is needed.</li>' +
+      '<li>Tap the operation you\'re doing. Each one shows its run time.</li>' +
+      '<li>Check the details, then tap <strong>Add to total</strong> as usual.</li></ol>' +
+      '<ul><li><strong>Job title</strong> ← the sheet\'s description · <strong>Job number</strong> ← Job-Suffix · <strong>Op number</strong> ← the operation you pick</li>' +
+      '<li><strong>Hours per part</strong> ← that operation\'s Run Time (setup time is ignored) · <strong># of parts</strong> ← Qty · <strong>Notes</strong> ← part number and revision</li></ul>' +
+      '<div class="ug-tip-box">Two-page sheet? Scan page 1 first. Page 2\'s operations then use page 1\'s job details. An operation with no run time (such as kitting) leaves Hours per part for you to fill in.</div>');
 
   function addGuideSections() {
     var body = $('ugBodyContent');
@@ -480,7 +490,7 @@
       chips.insertAdjacentHTML('beforeend',
         '<a href="#ug-app-tabs">Bottom Tabs</a><a href="#ug-app-live">Live Timer</a><a href="#ug-app-presets">Presets Screen</a>' +
         '<a href="#ug-app-midnight">App Themes</a><a href="#ug-app-widget">Widget</a><a href="#ug-app-google">Google Sign-In</a>' +
-        '<a href="#ug-app-offline">Offline &amp; Exports</a>');
+        '<a href="#ug-app-offline">Offline &amp; Exports</a><a href="#ug-app-sheet">Scan Job Sheet</a>');
     }
     var cards = body.querySelectorAll('.ug-card');
     var last = cards[cards.length - 1];

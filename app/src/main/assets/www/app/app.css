@@ -672,3 +672,36 @@ html.jt-mn.jt-mn-light .jt-ring-glow { stroke: rgba(11, 143, 208, 0.12); }
 html.jt-mn.jt-mn-light .jt-ring-disc { fill: #f7fafd; }
 html.jt-mn.jt-mn-light #jtRingTip { fill: #0b8fd0; filter: none; }
 html.jt-mn.jt-mn-light .jt-gauge-track { stroke: rgba(30, 80, 130, 0.12); }
+
+/* =====================================================================
+   Scan job sheet (sheetscan.js): button + operation picker, every theme
+   ===================================================================== */
+#jtScanSheetBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; min-height: 46px; font-weight: 800; }
+#jtScanSheetBtn svg { flex: none; }
+#jtSheetPicker { position: fixed; inset: 0; z-index: 8000; background: rgba(4, 8, 14, 0.62); display: flex; align-items: flex-end; justify-content: center; padding: 12px; box-sizing: border-box; }
+#jtSheetPicker .jt-sheet-box {
+  width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto; box-sizing: border-box;
+  background: var(--jt-page-solid, var(--bg, #fff)); color: var(--ink); border: 1px solid var(--line-strong, var(--line));
+  border-radius: 24px; padding: 18px 16px 14px; box-shadow: 0 -10px 40px -10px rgba(0, 0, 0, 0.5); font-family: var(--sans);
+}
+#jtSheetPicker .jt-sheet-k { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--jt-cyan, var(--amber)); }
+#jtSheetPicker h3 { margin: 4px 0 8px; font-size: 19px; font-weight: 800; font-family: var(--jt-display, var(--sans)); color: var(--ink); }
+#jtSheetPicker .jt-sheet-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+#jtSheetPicker .jt-sheet-meta span { font-size: 12.5px; color: var(--muted); background: var(--jt-chip-bg, var(--panel-sunken, rgba(0,0,0,.05))); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-family: var(--mono); }
+#jtSheetPicker .jt-sheet-meta b { color: var(--ink); }
+#jtSheetPicker .jt-sheet-q { margin: 14px 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-soft, var(--ink)); }
+#jtSheetPicker .jt-sheet-ops { display: flex; flex-direction: column; gap: 8px; }
+#jtSheetPicker .jt-sheet-op {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left; cursor: pointer;
+  background: var(--jt-chip-bg, var(--panel-raised, transparent)); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; color: var(--ink); font-family: var(--sans);
+}
+#jtSheetPicker .jt-sheet-op:active { border-color: var(--jt-cyan, var(--amber)); }
+#jtSheetPicker .jt-sheet-opn { flex: none; font-family: var(--mono); font-weight: 800; font-size: 13px; color: var(--jt-btn-ink, var(--amber-ink, #fff)); background: var(--jt-btn, var(--amber)); border-radius: 10px; padding: 6px 8px; }
+#jtSheetPicker .jt-sheet-opt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#jtSheetPicker .jt-sheet-opt b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jtSheetPicker .jt-sheet-opt small { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jtSheetPicker .jt-sheet-oph { flex: none; font-family: var(--mono); font-weight: 800; font-size: 15px; color: var(--jt-cyan, var(--amber)); }
+#jtSheetPicker .jt-sheet-oph.none { font-size: 11px; font-weight: 600; color: var(--muted); }
+#jtSheetPicker .jt-sheet-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#jtSheetPicker .jt-sheet-btns button { min-height: 44px; border-radius: 14px; padding: 0 16px; font: 700 14px var(--sans); cursor: pointer; border: 1px solid var(--line-strong, var(--line)); background: transparent; color: var(--ink); }
+#jtSheetPicker .jt-sheet-fill { border: 0 !important; background: var(--jt-btn, var(--amber)) !important; color: var(--jt-btn-ink, var(--amber-ink, #fff)) !important; }

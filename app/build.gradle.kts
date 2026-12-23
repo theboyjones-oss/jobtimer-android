@@ -10,8 +10,8 @@ android {
         applicationId = "org.jobtimer.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 15
-        versionName = "2.8"
+        versionCode = 16
+        versionName = "2.9"
     }
 
     signingConfigs {
@@ -47,4 +47,7 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Scan job sheet: on-device (bundled, offline) text + barcode reading
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }

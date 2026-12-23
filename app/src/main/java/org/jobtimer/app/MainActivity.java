@@ -1,6 +1,8 @@
 package org.jobtimer.app;
 
 import android.Manifest;
+import android.app.AlertDialog;
+import android.graphics.Rect;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -29,6 +31,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -52,6 +55,18 @@ import androidx.webkit.WebViewFeature;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
@@ -62,6 +77,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -84,6 +100,12 @@ public class MainActivity extends ComponentActivity {
     private ActivityResultLauncher<String> cameraPermission;
     private String pendingSaveText;
     private PermissionRequest pendingCameraRequest;
+
+    // Scan job sheet
+    private ActivityResultLauncher<Uri> sheetTakePhoto;
+    private ActivityResultLauncher<String> sheetPickImage;
+    private ActivityResultLauncher<String> sheetCameraPermission;
+    private Uri sheetPhotoUri;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -332,6 +354,18 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
+        sheetTakePhoto = registerForActivityResult(new ActivityResultContracts.TakePicture(), ok -> {
+            if (Boolean.TRUE.equals(ok) && sheetPhotoUri != null) readJobSheet(sheetPhotoUri);
+            else sheetResult("", "cancelled");
+        });
+        sheetPickImage = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null) readJobSheet(uri); else sheetResult("", "cancelled");
+        });
+        sheetCameraPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (granted) takeSheetPhoto();
+            else sheetResult("", "Camera permission is needed to photograph the job sheet. You can choose a photo from the gallery instead.");
+        });
+
         cameraPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
             PermissionRequest req = pendingCameraRequest;
             pendingCameraRequest = null;
@@ -414,6 +448,11 @@ public class MainActivity extends ComponentActivity {
         }
 
         @JavascriptInterface
+        public void scanJobSheet() {
+            runOnUiThread(MainActivity.this::chooseSheetSource);
+        }
+
+        @JavascriptInterface
         public void toast(String msg) {
             runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show());
         }
@@ -483,6 +522,95 @@ public class MainActivity extends ComponentActivity {
         String js = "window.__jtGoogleResult && window.__jtGoogleResult("
                 + JSONObject.quote(token == null ? "" : token) + "," + JSONObject.quote(error == null ? "" : error) + ")";
         webView.evaluateJavascript(js, null);
+    }
+
+    /* ---------------- Scan job sheet ----------------
+       Photo (camera or gallery) -> ML Kit text + barcodes, on the phone -> JSON to the page,
+       where sheetscan.js works out the job details and asks which operation. */
+    private void chooseSheetSource() {
+        new AlertDialog.Builder(this)
+                .setTitle("Scan job sheet")
+                .setItems(new String[]{"Take photo", "Choose from gallery"}, (d, which) -> {
+                    if (which == 0) {
+                        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) takeSheetPhoto();
+                        else sheetCameraPermission.launch(Manifest.permission.CAMERA);
+                    } else {
+                        try { sheetPickImage.launch("image/*"); } catch (Exception e) { sheetResult("", "No gallery app available."); }
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void takeSheetPhoto() {
+        try {
+            File dir = new File(getCacheDir(), "scans");
+            if (!dir.exists()) dir.mkdirs();
+            File f = new File(dir, "jobsheet.jpg");
+            sheetPhotoUri = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            sheetTakePhoto.launch(sheetPhotoUri);
+        } catch (Exception e) {
+            sheetResult("", "Couldn't open the camera.");
+        }
+    }
+
+    private void readJobSheet(Uri uri) {
+        Toast.makeText(this, "Reading job sheet…", Toast.LENGTH_SHORT).show();
+        final InputImage image;
+        try {
+            image = InputImage.fromFilePath(this, uri);   // applies the photo's rotation
+        } catch (Exception e) {
+            sheetResult("", "Couldn't open that photo.");
+            return;
+        }
+        final TextRecognizer textReader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        final BarcodeScanner barcodeReader = BarcodeScanning.getClient();
+        final Task<Text> textTask = textReader.process(image);
+        final Task<List<Barcode>> codeTask = barcodeReader.process(image);
+        Tasks.whenAllComplete(textTask, codeTask).addOnCompleteListener(ContextCompat.getMainExecutor(this), all -> {
+            try {
+                JSONObject out = new JSONObject();
+                out.put("width", image.getWidth());
+                out.put("height", image.getHeight());
+                JSONArray lines = new JSONArray();
+                if (textTask.isSuccessful() && textTask.getResult() != null) {
+                    for (Text.TextBlock block : textTask.getResult().getTextBlocks()) {
+                        for (Text.Line line : block.getLines()) {
+                            Rect r = line.getBoundingBox();
+                            if (r == null) continue;
+                            lines.put(new JSONObject().put("text", line.getText()).put("box", rectJson(r)));
+                        }
+                    }
+                }
+                JSONArray codes = new JSONArray();
+                if (codeTask.isSuccessful() && codeTask.getResult() != null) {
+                    for (Barcode b : codeTask.getResult()) {
+                        Rect r = b.getBoundingBox();
+                        if (b.getRawValue() == null || r == null) continue;
+                        codes.put(new JSONObject().put("value", b.getRawValue()).put("format", b.getFormat()).put("box", rectJson(r)));
+                    }
+                }
+                out.put("lines", lines);
+                out.put("barcodes", codes);
+                if (lines.length() == 0 && codes.length() == 0) sheetResult("", "No text found in that photo. Try again with the sheet flat and well lit.");
+                else sheetResult(out.toString(), "");
+            } catch (Exception e) {
+                sheetResult("", "Couldn't read the job sheet.");
+            } finally {
+                textReader.close();
+                barcodeReader.close();
+            }
+        });
+    }
+
+    private static JSONArray rectJson(Rect r) {
+        return new JSONArray().put(r.left).put(r.top).put(r.right).put(r.bottom);
+    }
+
+    private void sheetResult(String json, String error) {
+        if (webView == null) return;
+        webView.evaluateJavascript("window.__jtSheetResult && window.__jtSheetResult("
+                + JSONObject.quote(json == null ? "" : json) + "," + JSONObject.quote(error == null ? "" : error) + ")", null);
     }
 
     private void setBarsNow(String hex, boolean light) {

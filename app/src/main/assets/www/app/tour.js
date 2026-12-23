@@ -16,6 +16,8 @@
   var STEPS = [
     { el: function () { return $('jtDaily'); }, title: 'Daily Target',
       text: 'Your hours today against your target. The gauge fills as you add jobs. Tap the card for today\'s breakdown.' },
+    { el: function () { return $('jtScanSheetBtn'); }, title: 'Scan a job sheet',
+      text: 'Photograph a printed job sheet and pick your operation. The job title, numbers, hours per part and quantity fill in for you.' },
     { el: function () { return $('jobTitle'); }, title: 'Job details',
       text: 'Type the job title, job number and op number, or tap the barcode button in a field to scan it with the camera.' },
     { el: function () { var h = $('estHours'); return h && (h.closest('.estimator-fields .row, .field-row, .two-col') || h.parentElement.parentElement); }, title: 'Hours per part × parts',

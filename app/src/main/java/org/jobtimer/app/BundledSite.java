@@ -83,6 +83,7 @@ final class BundledSite {
             + "<link rel=\"stylesheet\" href=\"/__app/app/themes.css\">\n"
             + "<link rel=\"stylesheet\" href=\"/__app/app/tour.css\">\n";   // help-bubble tour (remove with tour.js)
     static final String BODY_INJECT = "<script src=\"/__app/app/app.js\"></script>\n"
+            + "<script src=\"/__app/app/sheetscan.js\"></script>\n"
             + "<script src=\"/__app/app/tour.js\"></script>\n";   // help-bubble tour (remove with tour.css)
 
     private static WebResourceResponse page(Context ctx) {
