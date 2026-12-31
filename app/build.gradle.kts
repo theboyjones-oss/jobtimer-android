@@ -57,3 +57,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
 }
+
+// CI code check: show every javac warning (dev branch only, -Pjt.xlint=true)
+if (project.hasProperty("jt.xlint")) {
+    tasks.withType<JavaCompile>().configureEach {
+        options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-options", "-Xlint:-processing", "-Xlint:-classfile"))
+    }
+}

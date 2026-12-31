@@ -1,10 +1,14 @@
 name: Check build (dev)
 
-# Compiles work-in-progress on the dev branch without publishing a release.
+# Compiles work-in-progress on the dev branch without publishing a release,
+# runs Android lint and javac -Xlint, and pushes the reports to the ci-reports branch.
 on:
   push:
     branches: [ dev ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   check:
@@ -18,11 +22,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Build release APK
+      - name: Build release APK (javac -Xlint)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon
+        run: |
+          mkdir -p reports
+          gradle :app:assembleRelease --no-daemon --rerun-tasks -Pjt.xlint=true 2>&1 | tee reports/build.log
+          exit ${PIPESTATUS[0]}
+      - name: Android lint
+        if: always()
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          gradle :app:lintRelease --no-daemon --continue 2>&1 | tee reports/lint.log || true
+          cp app/build/reports/lint-results-release.txt reports/ 2>/dev/null || true
+          cp app/build/reports/lint-results-release.xml reports/ 2>/dev/null || true
+      - name: Push reports to ci-reports branch
+        if: always()
+        run: |
+          grep -E "warning:|error:" reports/build.log > reports/javac-warnings.txt || true
+          cd reports
+          git init -q -b ci-reports
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add -A; git commit -qm "Reports for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-reports
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: JobTimer-dev-apk
           path: app/build/outputs/apk/release/app-release.apk
