@@ -89,7 +89,7 @@ public class MainActivity extends ComponentActivity {
 
     private static final String START_URL = "https://jobtimer.org/";
     private boolean googleBusy = false;
-    private boolean pageReady = false;   // JobTimer page finished loading
+    private volatile boolean pageReady = false;   // JobTimer page finished loading
     private boolean pendingAdd = false;  // "+ Add" tapped on the widget / pop-up
 
     private WebView webView;
@@ -119,7 +119,7 @@ public class MainActivity extends ComponentActivity {
     private String pendingScanMode = "field", pendingScanTitle = "";
     private String pendingTab = null;
     private File pendingUpdate = null;
-    private boolean updateBusy = false;
+    private volatile boolean updateBusy = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -151,10 +151,12 @@ public class MainActivity extends ComponentActivity {
         setupBack();
 
         if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        } else {
-            webView.loadUrl(START_URL);
+            String photo = savedInstanceState.getString("sheetPhotoUri");
+            if (photo != null) sheetPhotoUri = Uri.parse(photo);
         }
+        // Always load the bundled page fresh: restoring a WebView's saved state can leave a blank screen,
+        // and everything worth keeping is in the page's own storage anyway.
+        webView.loadUrl(START_URL);
         current = new WeakReference<>(this);
         TimerCenter.channels(this);
         TimerCenter.scheduleShift(this);
@@ -239,7 +241,6 @@ public class MainActivity extends ComponentActivity {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
@@ -542,9 +543,13 @@ public class MainActivity extends ComponentActivity {
         /* ----- timer: notification, widget, alerts ----- */
         @JavascriptInterface
         public void timerState(String json) {
-            TimerStore s = TimerStore.load(MainActivity.this);
-            boolean took = s.mergeFromPage(json);
-            s.save(MainActivity.this);
+            TimerStore s;
+            boolean took;
+            synchronized (TimerStore.LOCK) {
+                s = TimerStore.load(MainActivity.this);
+                took = s.mergeFromPage(json);
+                s.save(MainActivity.this);
+            }
             TimerCenter.refresh(MainActivity.this);
             if (!took) pushTimerToPage();          // ours is newer: send it back
             if (s.running) runOnUiThread(MainActivity.this::askNotificationsOnce);
@@ -557,19 +562,23 @@ public class MainActivity extends ComponentActivity {
 
         @JavascriptInterface
         public void dayProgress(String total, String target, double pct) {
-            TimerStore s = TimerStore.load(MainActivity.this);
-            s.dayTotal = total == null ? "0:00" : total;
-            s.dayTarget = target == null ? "" : target;
-            s.dayPct = pct;
-            s.save(MainActivity.this);
+            synchronized (TimerStore.LOCK) {
+                TimerStore s = TimerStore.load(MainActivity.this);
+                s.dayTotal = total == null ? "0:00" : total;
+                s.dayTarget = target == null ? "" : target;
+                s.dayPct = pct;
+                s.save(MainActivity.this);
+            }
             TimerWidget.updateAll(MainActivity.this);
         }
 
         @JavascriptInterface
         public void shiftDone() {
-            AppSettings st = AppSettings.load(MainActivity.this);
-            st.shiftDoneDate = TimerCenter.today();
-            st.save(MainActivity.this);
+            synchronized (AppSettings.LOCK) {
+                AppSettings st = AppSettings.load(MainActivity.this);
+                st.shiftDoneDate = TimerCenter.today();
+                st.save(MainActivity.this);
+            }
             androidx.core.app.NotificationManagerCompat.from(MainActivity.this).cancel(TimerCenter.ID_SHIFT);
         }
 
@@ -594,9 +603,12 @@ public class MainActivity extends ComponentActivity {
 
         @JavascriptInterface
         public void setSettings(String json) {
-            AppSettings st = AppSettings.load(MainActivity.this);
-            st.merge(json);
-            st.save(MainActivity.this);
+            AppSettings st;
+            synchronized (AppSettings.LOCK) {
+                st = AppSettings.load(MainActivity.this);
+                st.merge(json);
+                st.save(MainActivity.this);
+            }
             TimerCenter.refresh(MainActivity.this);
             TimerCenter.scheduleShift(MainActivity.this);
             if (st.timerNotification || st.estimateAlert || st.shiftReminder) runOnUiThread(MainActivity.this::askNotificationsOnce);
@@ -766,8 +778,8 @@ public class MainActivity extends ComponentActivity {
                             googleResult("", "");
                             return;
                         }
-                        String detail = (e.getType() == null ? "" : e.getType()) + " "
-                                + (e.getErrorMessage() == null ? "" : e.getErrorMessage());
+                        String detail = e.getClass().getSimpleName() + " "
+                                + (e.getMessage() == null ? "" : e.getMessage());
                         String low = detail.toLowerCase(Locale.ROOT);
                         String msg;
                         if (low.contains("28444") || low.contains("developer console") || low.contains("10:")
@@ -927,7 +939,14 @@ public class MainActivity extends ComponentActivity {
         super.onResume();
         applyWidgetChanges(); // pick up anything saved from the widget pop-up while we were in the background
         pushTimerToPage();    // and any Pause/Resume from the notification or timer widget
-        if (pendingUpdate != null && Updater.canInstall(this)) startInstall(pendingUpdate);
+        if (pendingUpdate != null) {
+            if (Updater.canInstall(this)) {
+                startInstall(pendingUpdate);
+            } else {
+                pendingUpdate = null;
+                js("__jtUpdateProgress", "-1", "JobTimer needs permission to install updates. Tap Install again and turn on \"Allow from this source\".");
+            }
+        }
     }
 
     @Override
@@ -939,7 +958,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (sheetPhotoUri != null) outState.putString("sheetPhotoUri", sheetPhotoUri.toString());
     }
 
     @Override

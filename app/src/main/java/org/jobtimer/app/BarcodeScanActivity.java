@@ -35,7 +35,8 @@ public class BarcodeScanActivity extends ComponentActivity {
 
     private LifecycleCameraController controller;
     private BarcodeScanner scanner;
-    private boolean done = false, torch = false;
+    private volatile boolean done = false;
+    private boolean torch = false;
     private String mode = "field";
     private TextView hint;
     private long lastHint = 0;

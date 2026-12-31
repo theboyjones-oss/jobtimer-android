@@ -15,6 +15,8 @@ import java.util.Locale;
 final class TimerStore {
 
     private static final String PREFS = "timer";
+    /** Held while loading, changing and saving, so the page and the notification/widget can't overwrite each other. */
+    static final Object LOCK = new Object();
 
     boolean running;
     long startTime;      // epoch ms the current run started
@@ -50,7 +52,7 @@ final class TimerStore {
                 .putLong("updatedAt", updatedAt).putString("label", label).putString("op", op)
                 .putLong("estimateMs", estimateMs)
                 .putString("dayTotal", dayTotal).putString("dayTarget", dayTarget).putFloat("dayPct", (float) dayPct)
-                .apply();
+                .commit();
     }
 
     long current() {

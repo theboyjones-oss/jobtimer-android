@@ -2318,7 +2318,8 @@
 
   function triggerFeedback(type = 'success') {
     try {
-      if (window.JobTimerAndroid && JobTimerAndroid.haptic) JobTimerAndroid.haptic(type);
+      if (window.__jtHaptic) window.__jtHaptic(type);
+      else if (window.JobTimerAndroid && JobTimerAndroid.haptic) JobTimerAndroid.haptic(type);
       else if (navigator.vibrate) navigator.vibrate(type === 'success' ? [30] : [50, 50, 50]);
     } catch(e) { }
   }

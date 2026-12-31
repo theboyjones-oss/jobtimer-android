@@ -13,9 +13,11 @@ public class TimerReceiver extends BroadcastReceiver {
         if (a == null) return;
         switch (a) {
             case TimerCenter.ACTION_TOGGLE: {
-                TimerStore s = TimerStore.load(c);
-                s.toggle();
-                s.save(c);
+                synchronized (TimerStore.LOCK) {
+                    TimerStore s = TimerStore.load(c);
+                    s.toggle();
+                    s.save(c);
+                }
                 Haptics.tap(c, "success");
                 TimerCenter.refresh(c);
                 MainActivity.pushTimerToPage();

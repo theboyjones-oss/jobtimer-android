@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.VibratorManager;
 
 import org.json.JSONArray;
 
@@ -12,7 +13,12 @@ final class Haptics {
 
     private Haptics() { }
 
+    @SuppressWarnings("deprecation")
     private static Vibrator vib(Context c) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            VibratorManager vm = (VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+            return vm == null ? null : vm.getDefaultVibrator();
+        }
         return (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
     }
 
@@ -58,11 +64,13 @@ final class Haptics {
         } catch (Exception ignored) { }
     }
 
+    @SuppressWarnings("deprecation")
     private static void one(Vibrator v, long ms, boolean strong) {
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, strong ? 255 : VibrationEffect.DEFAULT_AMPLITUDE));
         else v.vibrate(ms);
     }
 
+    @SuppressWarnings("deprecation")
     private static void pattern(Vibrator v, long[] p, boolean strong) {
         boolean any = false;
         for (int i = 1; i < p.length; i += 2) if (p[i] > 0) any = true;

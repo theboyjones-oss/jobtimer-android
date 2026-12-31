@@ -10,6 +10,7 @@ import org.json.JSONObject;
 final class AppSettings {
 
     private static final String PREFS = "settings";
+    static final Object LOCK = new Object();
 
     boolean timerNotification = true;
     boolean estimateAlert = true;

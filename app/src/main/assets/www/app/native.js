@@ -21,20 +21,25 @@
   function parseJSON(s, d) { try { return JSON.parse(s); } catch (e) { return d; } }
 
   /* ---------------- Haptics ---------------- */
-  var lastTap = 0;
-  // the page's own vibrations go through the phone, following the Haptic feedback setting
+  // One buzz per press: a button's tap tick is held back for a moment, and dropped if the
+  // button gives its own feedback (success / error, or the page's own navigator.vibrate).
+  var pendingTap = null;
+  function cancelTap() { if (pendingTap) { clearTimeout(pendingTap); pendingTap = null; } }
+  window.__jtHaptic = function (kind) { cancelTap(); try { BR.haptic(kind); } catch (e) {} };
   try {
     navigator.vibrate = function (p) {
-      if (Date.now() - lastTap < 150) return true;   // the button tap already buzzed
-      try { BR.vibrate(JSON.stringify(p)); } catch (e) {}
+      var had = !!pendingTap;
+      cancelTap();
+      if (!had) { try { BR.vibrate(JSON.stringify(p)); } catch (e) {} }
+      else { try { BR.haptic('tap'); } catch (e) {} }   // a plain tap: one tick, scaled by the setting
       return true;
     };
   } catch (e) {}
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('button, .btn, [role="button"], .scan-btn, .nav-chips a');
     if (!t || t.disabled) return;
-    lastTap = Date.now();
-    try { BR.haptic('tap'); } catch (err) {}
+    cancelTap();
+    pendingTap = setTimeout(function () { pendingTap = null; try { BR.haptic('tap'); } catch (err) {} }, 0);
   }, true);
 
   /* ---------------- Timer: page <-> notification / widget ---------------- */
