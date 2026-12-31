@@ -46,6 +46,9 @@ final class TimerStore {
         return s;
     }
 
+    // commit(), not apply(): Pause/Resume from the notification runs in a short-lived broadcast,
+    // and a background write could be lost if Android ends the process straight after.
+    @android.annotation.SuppressLint("ApplySharedPref")
     void save(Context c) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("running", running).putLong("startTime", startTime).putLong("elapsedMs", elapsedMs)
